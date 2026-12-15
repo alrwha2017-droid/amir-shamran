@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f3d2e">
-<title>لوحة الأستاذ | الدرجات</title>
+<title>لوحة الأستاذ | أمير شمران</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -13,8 +13,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif}
 h1,h2,h3{margin:0;line-height:1.3}
-.wrap{max-width:1100px;margin:auto;padding:0 16px}
-button,input,select{font:inherit}
+.wrap{max-width:1180px;margin:auto;padding:0 16px}
+button,input,select,textarea{font:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:12px;border:0;font-weight:700;cursor:pointer;color:#fff;background:var(--g);text-decoration:none;white-space:nowrap}
 .btn:hover{background:var(--g2)}
 .btn.gh{background:#fff;color:var(--g2);border:1.5px solid var(--line)}
@@ -23,12 +23,15 @@ button,input,select{font:inherit}
 .btn.sm{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}
 .btn:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select{padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);min-width:0}
+input,select,textarea{padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);min-width:0}
+textarea{resize:vertical}
 label{display:grid;gap:4px;font-weight:700;font-size:14px}
+label.inl{display:flex;align-items:center;gap:8px;font-weight:500}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
 .muted{color:var(--dim);font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .hidden{display:none!important}
+.mb{margin-bottom:14px}
 
 #lock{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,var(--g2),#0a2a20)}
 #lock .card{width:100%;max-width:380px;display:grid;gap:14px}
@@ -40,30 +43,47 @@ header b{font-size:17px}
 header .sp{margin-inline-start:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #status{font-size:13px;color:#bfe3cf}
 .bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:18px 0 12px}
-.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px}
-.tabs button{all:unset;cursor:pointer;padding:10px 14px;font-weight:700;color:var(--dim);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{all:unset;cursor:pointer;padding:10px 12px;font-weight:700;color:var(--dim);border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}
 .tabs button[aria-selected=true]{color:var(--g2);border-color:var(--g)}
 .tabs button:focus-visible{outline:3px solid var(--acc)}
 
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
-th{background:var(--mint);color:var(--g2);font-size:14px;position:sticky;top:0}
+th{background:var(--mint);color:var(--g2);font-size:14px}
+th.grp{background:#cfeadb;font-size:13px}
+th.calc,td.calc{background:#f3f8f5;font-weight:700;color:var(--g2)}
+th.sai,td.sai{background:#fff6df;font-weight:700;color:#7a5200}
 td.nm,th.nm{text-align:right;position:sticky;right:0;background:#fff;z-index:1;min-width:150px}
 th.nm{background:var(--mint);z-index:2}
 tr:last-child td{border-bottom:0}
 td input{width:70px;text-align:center;padding:6px}
 td input.wide{width:200px;text-align:right}
+td select{padding:6px}
 .code{font-family:ui-monospace,Menlo,monospace;direction:ltr;letter-spacing:1px;background:var(--mint);padding:2px 8px;border-radius:8px}
 th small{display:block;font-weight:400;color:var(--dim)}
 .x{all:unset;cursor:pointer;color:var(--red);font-size:13px;padding:2px 6px;border-radius:6px}
 .x:hover{background:#fbeceb}
+.lnk{all:unset;cursor:pointer;color:var(--g);font-size:13px;font-weight:700;padding:2px 6px;border-radius:6px}
+.lnk:hover{background:var(--mint)}
 .empty{padding:30px;text-align:center;color:var(--dim)}
 .good{color:var(--g);font-weight:700}.bad{color:var(--red);font-weight:700}
+.ev{display:grid;gap:10px}
+.ev .card{display:grid;gap:4px}
+.ev .card .row{justify-content:space-between;align-items:center}
+.pill{display:inline-block;font-size:12px;background:var(--mint);color:var(--g2);border-radius:99px;padding:1px 10px;font-weight:700}
+.pill.off{background:#f3e3e1;color:var(--red)}
 
-dialog{border:0;border-radius:18px;padding:22px;max-width:440px;width:calc(100% - 32px)}
+dialog{border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}
+dialog.big{max-width:760px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog form{display:grid;gap:12px}
+.qb{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;background:var(--bg)}
+.qb .opt{display:flex;gap:8px;align-items:center}
+.qb .opt input[type=text]{flex:1}
+.qb .opt input[type=radio]{width:20px;height:20px;accent-color:var(--g)}
+.gchk{display:grid;gap:4px;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--g2);color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
 
@@ -78,7 +98,6 @@ dialog form{display:grid;gap:12px}
 </head>
 <body>
 
-<!-- شاشة القفل -->
 <div id="lock">
   <form class="card" id="lockForm">
     <h2 id="lockTitle">لوحة الأستاذ</h2>
@@ -87,53 +106,63 @@ dialog form{display:grid;gap:12px}
     <label id="pw2Wrap" class="hidden">تأكيد كلمة المرور<input type="password" id="pw2" autocomplete="new-password"></label>
     <p class="err" id="lockErr"></p>
     <button class="btn" id="lockBtn">دخول</button>
-    <a class="muted" href="index.html">← العودة للموقع</a>
+    <a class="muted" href="./">← العودة للموقع</a>
   </form>
 </div>
 
 <div id="app" class="hidden">
   <header>
     <div class="wrap">
-      <b>لوحة الأستاذ · الدرجات</b>
+      <b>لوحة الأستاذ</b>
       <div class="sp">
         <span id="status"></span>
-        <button class="btn sm" id="publishBtn">نشر الدرجات</button>
+        <button class="btn sm" id="publishBtn">نشر التحديثات</button>
         <button class="btn sm gh" id="settingsBtn">الإعدادات</button>
       </div>
     </div>
   </header>
 
   <div class="wrap">
-    <div class="bar">
-      <label>الشعبة / المجموعة<select id="groupSel"></select></label>
+    <div class="bar" id="groupBar">
+      <label>الشعبة<select id="groupSel"></select></label>
       <button class="btn gh sm" id="addGroup">+ شعبة جديدة</button>
       <button class="btn gh sm" id="renGroup">تعديل الشعبة</button>
       <button class="btn red sm" id="delGroup">حذف الشعبة</button>
     </div>
 
     <div class="tabs" role="tablist">
-      <button role="tab" data-t="names" aria-selected="true">أسماء الطلاب</button>
-      <button role="tab" data-t="daily" aria-selected="false">الاختبار اليومي</button>
-      <button role="tab" data-t="final" aria-selected="false">الاختبار النهائي</button>
-      <button role="tab" data-t="summary" aria-selected="false">درجات الطلاب</button>
+      <button role="tab" data-t="names">أسماء الطلاب</button>
+      <button role="tab" data-t="grades">الدرجات</button>
+      <button role="tab" data-t="daily">الاختبار اليومي</button>
+      <button role="tab" data-t="quiz">الاختبارات الإلكترونية</button>
+      <button role="tab" data-t="abs">الغيابات</button>
+      <button role="tab" data-t="act">النشاطات</button>
+      <button role="tab" data-t="beh">السلوك</button>
+      <button role="tab" data-t="events">الفعاليات</button>
     </div>
 
-    <!-- أسماء الطلاب -->
     <section data-p="names">
-      <form class="row card" id="addStudent" style="margin-bottom:14px">
+      <form class="row card mb" id="addStudent">
         <label style="flex:1 1 220px">اسم الطالب<input id="stName" required placeholder="الاسم الثلاثي"></label>
         <button class="btn">+ إضافة طالب</button>
         <button class="btn gh" type="button" id="bulkBtn">إضافة عدة أسماء</button>
         <button class="btn gh" type="button" id="printBtn">طباعة الرموز</button>
       </form>
-      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته فقط. أعطِ كل طالب رمزه.</p>
+      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه فقط. أعطِ كل طالب رمزه.</p>
       <div class="tbl" id="namesTbl"></div>
     </section>
 
-    <!-- اليومي -->
-    <section data-p="daily" class="hidden">
-      <form class="row card" id="addTest" style="margin-bottom:14px">
-        <label style="flex:1 1 180px">عنوان الاختبار<input id="tTitle" required placeholder="مثلاً: الفصل الأول"></label>
+    <section data-p="grades">
+      <div class="row mb">
+        <p class="muted" style="flex:1;margin:0">الدرجات من 100. المعدلات والسعي السنوي تُحسب تلقائياً: معدل الفصل = متوسط الشهرين، والسعي = (معدل الفصل الأول + نصف السنة + معدل الفصل الثاني) ÷ 3.</p>
+        <button class="btn gh sm" id="csvBtn">تنزيل كملف إكسل</button>
+      </div>
+      <div class="tbl" id="gradesTbl"></div>
+    </section>
+
+    <section data-p="daily">
+      <form class="row card mb" id="addTest">
+        <label style="flex:1 1 180px">عنوان الاختبار<input id="tTitle" required placeholder="مثلاً: الخلية"></label>
         <label>التاريخ<input type="date" id="tDate"></label>
         <label>الدرجة الكاملة<input type="number" id="tMax" value="10" min="1" style="width:100px"></label>
         <button class="btn">+ إضافة اختبار</button>
@@ -141,42 +170,73 @@ dialog form{display:grid;gap:12px}
       <div class="tbl" id="dailyTbl"></div>
     </section>
 
-    <!-- النهائي -->
-    <section data-p="final" class="hidden">
-      <div class="row card" style="margin-bottom:14px">
-        <label>الدرجة الكاملة للاختبار النهائي<input type="number" id="fMax" min="1" style="width:120px"></label>
+    <section data-p="quiz">
+      <div class="row mb">
+        <p class="muted" style="flex:1;margin:0">اختبارات اختيار من متعدد يحلّها الطالب في الموقع برمزه. بعد الحل تظهر له النتيجة وتُرسل لك عبر واتساب، فتسجّلها في الجدول.</p>
+        <button class="btn" id="newQuiz">+ اختبار إلكتروني جديد</button>
       </div>
-      <div class="tbl" id="finalTbl"></div>
+      <div class="ev mb" id="quizList"></div>
+      <h3 style="margin:18px 0 10px">نتائج الاختبارات الإلكترونية</h3>
+      <div class="tbl" id="quizTbl"></div>
     </section>
 
-    <!-- الملخص -->
-    <section data-p="summary" class="hidden">
-      <div class="row" style="margin-bottom:12px">
-        <button class="btn gh sm" id="csvBtn">تنزيل كملف إكسل (CSV)</button>
+    <section data-p="abs">
+      <div class="row card mb">
+        <label>تاريخ اليوم<input type="date" id="absDate"></label>
+        <p class="muted" style="margin:0;flex:1">اختر التاريخ ثم أشّر على الطلاب الغائبين.</p>
       </div>
-      <div class="tbl" id="sumTbl"></div>
+      <div class="tbl" id="absTbl"></div>
     </section>
-    <p class="muted" style="margin:24px 0">التعديلات تُحفظ تلقائياً على هذا الجهاز. اضغط <b>نشر الدرجات</b> لتظهر للطلاب في الموقع.</p>
+
+    <section data-p="act">
+      <form class="row card mb" id="addAct">
+        <label>الطالب<select id="aStu"></select></label>
+        <label style="flex:1 1 180px">النشاط<input id="aTitle" required placeholder="مثلاً: تقرير عن الجهاز الهضمي"></label>
+        <label>التاريخ<input type="date" id="aDate"></label>
+        <label style="flex:1 1 160px">التقييم / ملاحظة<input id="aNote" placeholder="مثلاً: ممتاز"></label>
+        <button class="btn">+ إضافة</button>
+      </form>
+      <div class="tbl" id="actTbl"></div>
+    </section>
+
+    <section data-p="beh">
+      <p class="muted">قيّم سلوك كل طالب وأضف ملاحظة إن أردت. يراها الطالب وولي أمره برمز الطالب.</p>
+      <div class="tbl" id="behTbl"></div>
+    </section>
+
+    <section data-p="events">
+      <form class="card mb" id="addEvent" style="display:grid;gap:10px">
+        <div class="row">
+          <label style="flex:1 1 220px">عنوان الفعالية<input id="eTitle" required placeholder="مثلاً: معرض العلوم السنوي"></label>
+          <label>التاريخ<input type="date" id="eDate"></label>
+          <label>المدرسة<select id="eSchool"></select></label>
+        </div>
+        <label>التفاصيل<textarea id="eBody" rows="3" placeholder="وصف مختصر للفعالية"></textarea></label>
+        <div><button class="btn">+ إضافة فعالية</button></div>
+      </form>
+      <p class="muted">الفعاليات عامة: تظهر لكل زوّار الموقع.</p>
+      <div class="ev" id="evList"></div>
+    </section>
+
+    <p class="muted" style="margin:24px 0">التعديلات تُحفظ تلقائياً على هذا الجهاز. اضغط <b>نشر التحديثات</b> لتظهر في الموقع.</p>
   </div>
 </div>
 
-<!-- الإعدادات -->
 <dialog id="settings">
-  <form method="dialog" id="setForm">
+  <form method="dialog">
     <h3>إعدادات النشر (GitHub)</h3>
-    <p class="muted">النشر يحدّث ملفات الدرجات في مستودع الموقع مباشرة. يُحفظ المفتاح على هذا الجهاز فقط.</p>
+    <p class="muted">النشر يحدّث ملفات الموقع في GitHub مباشرة. يُحفظ المفتاح على هذا الجهاز فقط.</p>
     <label>المالك (Owner)<input id="sOwner" dir="ltr"></label>
     <label>المستودع (Repo)<input id="sRepo" dir="ltr"></label>
     <label>الفرع (Branch)<input id="sBranch" dir="ltr"></label>
     <label>مجلد البيانات<input id="sDir" dir="ltr"></label>
-    <label>مفتاح GitHub (Fine-grained token بصلاحية Contents: write)<input id="sToken" type="password" dir="ltr" autocomplete="off"></label>
+    <label>مفتاح GitHub (صلاحية Contents: Read and write)<input id="sToken" type="password" dir="ltr" autocomplete="off"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <label>تغيير كلمة مرور اللوحة (اتركه فارغاً لعدم التغيير)<input id="sNewPw" type="password" autocomplete="new-password"></label>
     <div class="row"><button class="btn" value="save">حفظ</button><button class="btn gh" value="cancel" formnovalidate>إلغاء</button></div>
   </form>
 </dialog>
 
-<!-- شعبة -->
 <dialog id="grpDlg">
   <form method="dialog">
     <h3 id="grpTitle">شعبة جديدة</h3>
@@ -187,13 +247,28 @@ dialog form{display:grid;gap:12px}
   </form>
 </dialog>
 
-<!-- إدخال عدة أسماء -->
 <dialog id="bulk">
   <form method="dialog">
     <h3>إضافة عدة أسماء</h3>
     <p class="muted">اكتب أو الصق اسماً في كل سطر.</p>
-    <textarea id="bulkTxt" rows="10" style="font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line)"></textarea>
+    <textarea id="bulkTxt" rows="10"></textarea>
     <div class="row"><button class="btn" value="ok">إضافة</button><button class="btn gh" value="cancel">إلغاء</button></div>
+  </form>
+</dialog>
+
+<dialog id="quizDlg" class="big">
+  <form method="dialog" id="quizForm">
+    <h3 id="qzHead">اختبار إلكتروني جديد</h3>
+    <label>عنوان الاختبار<input id="qzTitle" placeholder="مثلاً: اختبار الفصل الأول - الخلية"></label>
+    <div>
+      <b style="font-size:14px">الشُعب التي يظهر لها</b>
+      <div class="gchk" id="qzGroups"></div>
+    </div>
+    <label class="inl"><input type="checkbox" id="qzOpen" checked> متاح للطلاب الآن</label>
+    <div id="qzQs" style="display:grid;gap:10px"></div>
+    <div><button class="btn gh sm" type="button" id="qzAdd">+ إضافة سؤال</button></div>
+    <p class="muted" id="qzErr" style="color:var(--red);margin:0"></p>
+    <div class="row"><button class="btn" value="ok">حفظ الاختبار</button><button class="btn gh" value="cancel" formnovalidate>إلغاء</button></div>
   </form>
 </dialog>
 
@@ -205,7 +280,14 @@ dialog form{display:grid;gap:12px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
-const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); };
+const today = () => new Date().toISOString().slice(0, 10);
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2800); };
+
+const SCHOOLS = ["ثانوية إيليا الأهلية", "ثانوية بوابة التألق الأهلية", "متوسطة شهداء الحيرة"];
+const STAGES = ["الأول المتوسط", "الثاني المتوسط", "الثالث المتوسط", "الرابع الإعدادي", "الخامس الإعدادي", "السادس الإعدادي"];
+$("#gSchool").innerHTML = SCHOOLS.map(x => `<option>${x}</option>`).join("");
+$("#gStage").innerHTML = STAGES.map(x => `<option>${x}</option>`).join("");
+$("#eSchool").innerHTML = `<option value="">جميع المدارس</option>` + SCHOOLS.map(x => `<option>${x}</option>`).join("");
 
 const LS_DATA = "gb_admin_enc", LS_CFG = "gb_cfg";
 const cfg = Object.assign({ owner: "alrwha2017-droid", repo: "amir-shamran", branch: "main", dir: "data", token: "" },
@@ -223,12 +305,13 @@ async function ghGetRaw(p) {
   if (!r.ok) throw new Error("GitHub " + r.status);
   return r.text();
 }
+const b64utf8 = t => { const b = new TextEncoder().encode(t); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
 async function ghPut(p, text, msg) {
   let sha;
   const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
   if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub " + g.status);
   const r = await fetch(ghBase(p), { method: "PUT", headers: ghHead(),
-    body: JSON.stringify({ message: msg, content: btoa(text), branch: cfg.branch, sha }) });
+    body: JSON.stringify({ message: msg, content: b64utf8(text), branch: cfg.branch, sha }) });
   if (!r.ok) throw new Error("GitHub " + r.status + ": " + ((await r.json().catch(() => ({}))).message || ""));
 }
 
@@ -241,18 +324,23 @@ async function loadRemoteAdmin() {
   } catch (e) { console.warn(e); return null; }
 }
 let remoteFile = null, localFile = JSON.parse(localStorage.getItem(LS_DATA) || "null");
-
 (async () => {
   remoteFile = await loadRemoteAdmin();
   if (!remoteFile && !localFile) {
     $("#lockTitle").textContent = "إعداد لوحة الأستاذ";
-    $("#lockHint").textContent = "أول مرة: اختر كلمة مرور قوية للوحة. احفظها جيداً، فلا يمكن استرجاع البيانات بدونها.";
+    $("#lockHint").textContent = "أول مرة: اختر كلمة مرور قوية للوحة واحفظها جيداً، فلا يمكن فتح البيانات بدونها.";
     $("#pw2Wrap").classList.remove("hidden"); $("#pw").autocomplete = "new-password";
     $("#lockBtn").textContent = "إنشاء";
-  } else {
-    $("#lockHint").textContent = "أدخل كلمة مرور اللوحة.";
-  }
+  } else $("#lockHint").textContent = "أدخل كلمة مرور اللوحة.";
 })();
+
+function migrate() {
+  D.quizzes ??= []; D.events ??= [];
+  for (const g of D.groups) {
+    g.key ??= GB.newKey(); g.tests ??= [];
+    for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; }
+  }
+}
 
 $("#lockForm").onsubmit = async e => {
   e.preventDefault();
@@ -262,7 +350,7 @@ $("#lockForm").onsubmit = async e => {
     if (!remoteFile && !localFile) {
       if (pw.length < 6) throw "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
       if (pw !== $("#pw2").value) throw "كلمتا المرور غير متطابقتين.";
-      D = { groups: [], updated: new Date().toISOString() }; dirty = true;
+      D = { groups: [], quizzes: [], events: [], updated: new Date().toISOString() }; dirty = true;
     } else {
       let loc = null, rem = null;
       if (localFile) try { loc = await GB.openAdmin(pw, localFile); } catch {}
@@ -271,7 +359,7 @@ $("#lockForm").onsubmit = async e => {
       D = (loc && (!rem || (loc.updated || "") > (rem.updated || ""))) ? loc : rem;
       dirty = D === loc && (!rem || loc.updated !== rem.updated);
     }
-    PW = pw;
+    PW = pw; migrate();
     if (!D.groups.length) D.groups.push(newGroup());
     G = D.groups[0].id;
     await saveLocal();
@@ -281,105 +369,158 @@ $("#lockForm").onsubmit = async e => {
   $("#lockBtn").disabled = false;
 };
 
-// ---------- حفظ ----------
+// ---------- حفظ ونشر ----------
 let saveT;
 async function saveLocal() { localStorage.setItem(LS_DATA, JSON.stringify(await GB.sealAdmin(PW, D))); }
-function changed() {
-  D.updated = new Date().toISOString(); dirty = true; status();
-  clearTimeout(saveT); saveT = setTimeout(saveLocal, 400);
-}
+function changed() { D.updated = new Date().toISOString(); dirty = true; status(); clearTimeout(saveT); saveT = setTimeout(saveLocal, 400); }
 function status() { $("#status").textContent = dirty ? "● تعديلات غير منشورة" : "✓ منشور"; }
-
 function download(name, text, type = "application/json") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-
 $("#publishBtn").onclick = async () => {
   const b = $("#publishBtn"); b.disabled = true; b.textContent = "جارِ النشر…";
   try {
-    const stu = JSON.stringify(await GB.buildStudents(D));
-    const adm = JSON.stringify(await GB.sealAdmin(PW, D));
+    const files = [
+      ["students.json", JSON.stringify(await GB.buildStudents(D)), "تحديث درجات الطلاب"],
+      ["quizzes.json", JSON.stringify(await GB.buildQuizzes(D)), "تحديث الاختبارات الإلكترونية"],
+      ["events.json", JSON.stringify(GB.buildEvents(D)), "تحديث الفعاليات"],
+      ["admin.enc", JSON.stringify(await GB.sealAdmin(PW, D)), "تحديث نسخة الأستاذ"]
+    ];
     if (cfg.token) {
-      await ghPut("students.json", stu, "تحديث درجات الطلاب");
-      await ghPut("admin.enc", adm, "تحديث نسخة الأستاذ");
-      dirty = false; status();
-      toast("تم النشر ✓ ستظهر الدرجات للطلاب خلال دقيقة تقريباً");
+      for (const [n, t, m] of files) await ghPut(n, t, m);
+      dirty = false; status(); toast("تم النشر ✓ تظهر التحديثات في الموقع خلال دقيقة تقريباً");
     } else {
-      download("students.json", stu); download("admin.enc", adm);
-      toast("لم يُضبط مفتاح GitHub: تم تنزيل الملفين. ارفعهما إلى مجلد data");
+      for (const [n, t] of files) download(n, t);
+      toast("لم يُضبط مفتاح GitHub: تم تنزيل الملفات. ارفعها إلى مجلد data");
     }
   } catch (e) { alert("فشل النشر: " + e.message); }
-  b.disabled = false; b.textContent = "نشر الدرجات";
+  b.disabled = false; b.textContent = "نشر التحديثات";
 };
 
 // ---------- بيانات ----------
-const SCHOOLS = ["ثانوية إيليا الأهلية", "ثانوية بوابة التألق الأهلية", "متوسطة شهداء الحيرة"];
-const STAGES = ["الأول المتوسط", "الثاني المتوسط", "الثالث المتوسط", "الرابع الإعدادي", "الخامس الإعدادي", "السادس الإعدادي"];
-$("#gSchool").innerHTML = SCHOOLS.map(x => `<option>${x}</option>`).join("");
-$("#gStage").innerHTML = STAGES.map(x => `<option>${x}</option>`).join("");
 const groupName = g => `${g.stage}${g.section ? " - " + g.section : ""} · ${g.school}`;
 function newGroup(school = SCHOOLS[0], stage = STAGES[5], section = "أ") {
-  const g = { id: uid(), school, stage, section, tests: [], finalMax: 100, students: [] };
+  const g = { id: uid(), key: GB.newKey(), school, stage, section, tests: [], students: [] };
   g.name = groupName(g); return g;
 }
 const grp = () => D.groups.find(g => g.id === G);
-function allCodes() { return new Set(D.groups.flatMap(g => g.students.map(s => s.code))); }
+const stu = id => grp().students.find(s => s.id === id);
+const allCodes = () => new Set(D.groups.flatMap(g => g.students.map(s => s.code)));
 function addStudentName(name) {
   name = name.trim(); if (!name) return;
-  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), scores: {}, final: null });
-}
-
-// ---------- واجهة ----------
-function render() {
-  $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
-  document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
-  const g = grp(); status();
-  const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة بعد. أضفهم من تبويب «أسماء الطلاب».</div>`;
-
-  if (tab === "names") {
-    $("#namesTbl").innerHTML = !g.students.length ? `<div class="empty">أضف أول طالب من الأعلى.</div>` :
-      `<table><thead><tr><th>#</th><th class="nm">اسم الطالب</th><th>الرمز السري</th><th></th></tr></thead><tbody>` +
-      g.students.map((s, i) => `<tr><td>${i + 1}</td><td class="nm"><input class="wide" data-name="${s.id}" value="${esc(s.name)}" aria-label="اسم الطالب"></td>
-        <td><span class="code">${GB.fmtCode(s.code)}</span></td>
-        <td><button class="x" data-regen="${s.id}">رمز جديد</button> <button class="x" data-del="${s.id}">حذف</button></td></tr>`).join("") + `</tbody></table>`;
-  }
-  if (tab === "daily") {
-    $("#dailyTbl").innerHTML = !g.students.length ? none :
-      `<table><thead><tr><th class="nm">اسم الطالب</th>` +
-      g.tests.map(t => `<th>${esc(t.title)}<small>${t.date || ""} · من ${t.max}</small><button class="x" data-deltest="${t.id}">حذف</button></th>`).join("") +
-      `<th>المعدل %</th></tr></thead><tbody>` +
-      g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>` +
-        g.tests.map(t => `<td><input type="number" inputmode="decimal" min="0" max="${t.max}" step="any" data-s="${s.id}" data-t="${t.id}" value="${s.scores[t.id] ?? ""}" aria-label="${esc(s.name)} - ${esc(t.title)}"></td>`).join("") +
-        `<td data-avg="${s.id}">${GB.r1(avgOf(g, s))}</td></tr>`).join("") +
-      `</tbody></table>` + (g.tests.length ? "" : `<div class="empty">أضف أول اختبار يومي من الأعلى.</div>`);
-  }
-  if (tab === "final") {
-    $("#fMax").value = g.finalMax;
-    $("#finalTbl").innerHTML = !g.students.length ? none :
-      `<table><thead><tr><th class="nm">اسم الطالب</th><th>درجة الاختبار النهائي (من ${g.finalMax})</th><th>النسبة %</th></tr></thead><tbody>` +
-      g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>
-        <td><input type="number" inputmode="decimal" min="0" max="${g.finalMax}" step="any" data-f="${s.id}" value="${s.final ?? ""}" aria-label="${esc(s.name)} - النهائي"></td>
-        <td data-fp="${s.id}">${GB.r1(GB.pct(s.final, g.finalMax))}</td></tr>`).join("") + `</tbody></table>`;
-  }
-  if (tab === "summary") {
-    $("#sumTbl").innerHTML = !g.students.length ? none :
-      `<table><thead><tr><th>#</th><th class="nm">اسم الطالب</th><th>عدد الاختبارات اليومية</th><th>معدل اليومي %</th><th>النهائي (من ${g.finalMax})</th><th>النهائي %</th></tr></thead><tbody>` +
-      g.students.map((s, i) => {
-        const a = avgOf(g, s), f = GB.pct(s.final, g.finalMax), n = g.tests.filter(t => GB.num(s.scores[t.id]) !== null).length;
-        const cl = v => v === null ? "" : v >= 50 ? "good" : "bad";
-        return `<tr><td>${i + 1}</td><td class="nm">${esc(s.name)}</td><td>${n} / ${g.tests.length}</td>
-          <td class="${cl(a)}">${GB.r1(a)}</td><td>${s.final ?? "—"}</td><td class="${cl(f)}">${GB.r1(f)}</td></tr>`;
-      }).join("") + `</tbody></table>`;
-  }
+  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
 }
 const avgOf = (g, s) => GB.dailyAvg(g.tests.map(t => ({ max: t.max, score: s.scores[t.id] })));
+const gQuizzes = () => D.quizzes.filter(q => q.groups.includes(G));
+const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة بعد. أضفهم من تبويب «أسماء الطلاب».</div>`;
 
-// تبويبات ومجموعات
+// ---------- العرض ----------
+function render() {
+  $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
+  $("#groupBar").classList.toggle("hidden", tab === "events");
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+  document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
+  status();
+  ({ names: rNames, grades: rGrades, daily: rDaily, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, events: rEvents })[tab]();
+}
+
+function rNames() {
+  const g = grp();
+  $("#namesTbl").innerHTML = !g.students.length ? `<div class="empty">أضف أول طالب من الأعلى.</div>` :
+    `<table><thead><tr><th>#</th><th class="nm">اسم الطالب</th><th>الرمز السري</th><th></th></tr></thead><tbody>` +
+    g.students.map((s, i) => `<tr><td>${i + 1}</td><td class="nm"><input class="wide" data-name="${s.id}" value="${esc(s.name)}" aria-label="اسم الطالب"></td>
+      <td><span class="code">${GB.fmtCode(s.code)}</span></td>
+      <td><button class="x" data-regen="${s.id}">رمز جديد</button> <button class="x" data-del="${s.id}">حذف</button></td></tr>`).join("") + `</tbody></table>`;
+}
+
+function gradeCells(s) {
+  const t = GB.terms(s.marks);
+  return GB.COLS.map(([k, , kind]) => kind === "calc"
+    ? `<td class="${k === "sai" ? "sai" : "calc"}" data-c="${s.id}:${k}">${GB.r1(t[k])}</td>`
+    : `<td><input type="number" inputmode="decimal" min="0" max="100" step="any" data-m="${s.id}:${k}" value="${s.marks[k] ?? ""}" aria-label="${esc(s.name)}"></td>`).join("");
+}
+function rGrades() {
+  const g = grp();
+  $("#gradesTbl").innerHTML = !g.students.length ? none :
+    `<table><thead>
+      <tr><th class="nm" rowspan="2">اسم الطالب</th><th class="grp" colspan="3">الفصل الأول</th><th class="grp" rowspan="2">نصف السنة</th><th class="grp" colspan="3">الفصل الثاني</th><th class="sai" rowspan="2">السعي السنوي</th></tr>
+      <tr><th>الشهر الأول</th><th>الشهر الثاني</th><th class="calc">معدل الفصل الأول</th><th>الشهر الأول</th><th>الشهر الثاني</th><th class="calc">معدل الفصل الثاني</th></tr>
+    </thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>${gradeCells(s)}</tr>`).join("") + `</tbody></table>`;
+  // نصف السنة جاء ضمن gradeCells بالترتيب الصحيح
+}
+
+function rDaily() {
+  const g = grp();
+  $("#tDate").value ||= today();
+  $("#dailyTbl").innerHTML = !g.students.length ? none :
+    `<table><thead><tr><th class="nm">اسم الطالب</th>` +
+    g.tests.map(t => `<th>${esc(t.title)}<small>${t.date || ""} · من ${t.max}</small><button class="x" data-deltest="${t.id}">حذف</button></th>`).join("") +
+    `<th>المعدل %</th></tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>` +
+      g.tests.map(t => `<td><input type="number" inputmode="decimal" min="0" max="${t.max}" step="any" data-s="${s.id}" data-t="${t.id}" value="${s.scores[t.id] ?? ""}" aria-label="${esc(s.name)} - ${esc(t.title)}"></td>`).join("") +
+      `<td data-avg="${s.id}">${GB.r1(avgOf(g, s))}</td></tr>`).join("") +
+    `</tbody></table>` + (g.tests.length ? "" : `<div class="empty">أضف أول اختبار يومي من الأعلى.</div>`);
+}
+
+function rQuiz() {
+  const g = grp(), qs = gQuizzes();
+  $("#quizList").innerHTML = !qs.length ? `<div class="card empty">لا توجد اختبارات إلكترونية لهذه الشعبة بعد.</div>` :
+    qs.map(q => `<div class="card"><div class="row"><div><b>${esc(q.title)}</b> <span class="pill ${q.open === false ? "off" : ""}">${q.open === false ? "مغلق" : "متاح"}</span>
+      <div class="muted">${q.questions.length} سؤال · ${q.groups.length} شعبة</div></div>
+      <div><button class="lnk" data-qedit="${q.id}">تعديل</button> <button class="lnk" data-qtoggle="${q.id}">${q.open === false ? "فتح" : "إغلاق"}</button> <button class="x" data-qdel="${q.id}">حذف</button></div></div></div>`).join("");
+  $("#quizTbl").innerHTML = !g.students.length ? none : !qs.length ? "" :
+    `<table><thead><tr><th class="nm">اسم الطالب</th>` + qs.map(q => `<th>${esc(q.title)}<small>من ${q.questions.length}</small></th>`).join("") + `</tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>` +
+      qs.map(q => `<td><input type="number" inputmode="decimal" min="0" max="${q.questions.length}" step="any" data-qs="${s.id}" data-q="${q.id}" value="${s.quiz[q.id] ?? ""}" aria-label="${esc(s.name)} - ${esc(q.title)}"></td>`).join("") + `</tr>`).join("") +
+    `</tbody></table>`;
+}
+
+function rAbs() {
+  const g = grp(), d = $("#absDate").value || ($("#absDate").value = today());
+  $("#absTbl").innerHTML = !g.students.length ? none :
+    `<table><thead><tr><th class="nm">اسم الطالب</th><th>غائب بتاريخ ${d}</th><th>مجموع الغيابات</th><th>آخر غياب</th></tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>
+      <td><input type="checkbox" data-abs="${s.id}" ${s.absences.includes(d) ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--red)" aria-label="${esc(s.name)} غائب"></td>
+      <td class="${s.absences.length ? "bad" : ""}">${s.absences.length}</td><td>${[...s.absences].sort().pop() || "—"}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+function rAct() {
+  const g = grp();
+  const cur = $("#aStu").value;
+  $("#aStu").innerHTML = `<option value="*">كل طلاب الشعبة</option>` + g.students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  if ([...$("#aStu").options].some(o => o.value === cur)) $("#aStu").value = cur;
+  $("#aDate").value ||= today();
+  const rows = g.students.flatMap(s => s.activities.map(a => ({ s, a }))).sort((x, y) => (y.a.date || "").localeCompare(x.a.date || ""));
+  $("#actTbl").innerHTML = !g.students.length ? none : !rows.length ? `<div class="empty">لا توجد نشاطات مسجلة بعد.</div>` :
+    `<table><thead><tr><th class="nm">اسم الطالب</th><th>النشاط</th><th>التاريخ</th><th>التقييم / ملاحظة</th><th></th></tr></thead><tbody>` +
+    rows.map(({ s, a }) => `<tr><td class="nm">${esc(s.name)}</td><td>${esc(a.title)}</td><td>${a.date || "—"}</td><td>${esc(a.note) || "—"}</td>
+      <td><button class="x" data-actdel="${s.id}:${a.id}">حذف</button></td></tr>`).join("") + `</tbody></table>`;
+}
+
+function rBeh() {
+  const g = grp();
+  $("#behTbl").innerHTML = !g.students.length ? none :
+    `<table><thead><tr><th class="nm">اسم الطالب</th><th>التقييم</th><th>ملاحظة</th></tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>
+      <td><select data-beh="${s.id}" aria-label="تقييم سلوك ${esc(s.name)}"><option value="">—</option>${GB.BEHAVIOR.map(b => `<option ${s.behavior?.rating === b ? "selected" : ""}>${b}</option>`).join("")}</select></td>
+      <td><input class="wide" data-behn="${s.id}" value="${esc(s.behavior?.note || "")}" placeholder="اختياري" aria-label="ملاحظة"></td></tr>`).join("") + `</tbody></table>`;
+}
+
+function rEvents() {
+  $("#eDate").value ||= today();
+  $("#evList").innerHTML = !D.events.length ? `<div class="card empty">لا توجد فعاليات بعد.</div>` :
+    D.events.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(e => `<div class="card">
+      <div class="row"><b>${esc(e.title)}</b><button class="x" data-evdel="${e.id}">حذف</button></div>
+      <div class="muted">${e.date || ""} · ${esc(e.school || "جميع المدارس")}</div>${e.body ? `<div>${esc(e.body)}</div>` : ""}</div>`).join("");
+}
+
+// ---------- أحداث ----------
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } };
 $("#groupSel").onchange = e => { G = e.target.value; render(); };
+
 let grpEdit = null;
 function openGrp(g) {
   grpEdit = g || null;
@@ -399,67 +540,151 @@ $("#renGroup").onclick = () => openGrp(grp());
 $("#delGroup").onclick = () => {
   const g = grp();
   if (D.groups.length === 1) return toast("لا يمكن حذف الشعبة الوحيدة");
-  if (confirm(`حذف شعبة «${g.name}» بكل طلابها ودرجاتها؟`)) { D.groups = D.groups.filter(x => x !== g); G = D.groups[0].id; changed(); render(); }
+  if (confirm(`حذف شعبة «${g.name}» بكل طلابها ودرجاتها؟`)) {
+    D.groups = D.groups.filter(x => x !== g);
+    D.quizzes.forEach(q => q.groups = q.groups.filter(id => id !== g.id));
+    G = D.groups[0].id; changed(); render();
+  }
 };
 
-// الطلاب
 $("#addStudent").onsubmit = e => { e.preventDefault(); addStudentName($("#stName").value); $("#stName").value = ""; changed(); render(); $("#stName").focus(); };
 $("#bulkBtn").onclick = () => { $("#bulkTxt").value = ""; $("#bulk").showModal(); };
 $("#bulk").onclose = () => { if ($("#bulk").returnValue === "ok") { $("#bulkTxt").value.split(/\n/).forEach(addStudentName); changed(); render(); } };
 
-// الاختبارات
-$("#tDate").valueAsDate = new Date();
 $("#addTest").onsubmit = e => {
   e.preventDefault();
   grp().tests.push({ id: uid(), title: $("#tTitle").value.trim(), date: $("#tDate").value, max: Number($("#tMax").value) || 10 });
   $("#tTitle").value = ""; changed(); render();
 };
-$("#fMax").onchange = e => { grp().finalMax = Number(e.target.value) || 100; changed(); render(); };
+$("#absDate").onchange = () => render();
+$("#addAct").onsubmit = e => {
+  e.preventDefault();
+  const who = $("#aStu").value, g = grp();
+  const targets = who === "*" ? g.students : [stu(who)];
+  if (!targets.length) return toast("أضف طلاباً أولاً");
+  targets.forEach(s => s.activities.push({ id: uid(), title: $("#aTitle").value.trim(), date: $("#aDate").value, note: $("#aNote").value.trim() }));
+  $("#aTitle").value = ""; $("#aNote").value = ""; changed(); render();
+};
+$("#addEvent").onsubmit = e => {
+  e.preventDefault();
+  D.events.push({ id: uid(), title: $("#eTitle").value.trim(), date: $("#eDate").value, school: $("#eSchool").value, body: $("#eBody").value.trim() });
+  $("#eTitle").value = ""; $("#eBody").value = ""; changed(); render();
+};
 
-// تعديلات داخل الجداول
 document.addEventListener("input", e => {
-  const el = e.target, g = D && grp(); if (!g) return;
+  const el = e.target, d = el.dataset; if (!D || !d) return;
   const v = el.value === "" ? null : Number(el.value);
-  if (el.dataset.name) { g.students.find(s => s.id === el.dataset.name).name = el.value; changed(); }
-  else if (el.dataset.t) {
-    const s = g.students.find(s => s.id === el.dataset.s);
-    if (v === null) delete s.scores[el.dataset.t]; else s.scores[el.dataset.t] = v;
-    $(`[data-avg="${s.id}"]`).textContent = GB.r1(avgOf(g, s)); changed();
+  if (d.name) { stu(d.name).name = el.value; changed(); }
+  else if (d.m) {
+    const [sid, k] = d.m.split(":"), s = stu(sid);
+    if (v === null) delete s.marks[k]; else s.marks[k] = v;
+    const t = GB.terms(s.marks);
+    ["sem1", "sem2", "sai"].forEach(c => $(`[data-c="${sid}:${c}"]`).textContent = GB.r1(t[c])); changed();
   }
-  else if (el.dataset.f) {
-    const s = g.students.find(s => s.id === el.dataset.f); s.final = v;
-    $(`[data-fp="${s.id}"]`).textContent = GB.r1(GB.pct(v, g.finalMax)); changed();
+  else if (d.t) {
+    const s = stu(d.s);
+    if (v === null) delete s.scores[d.t]; else s.scores[d.t] = v;
+    $(`[data-avg="${s.id}"]`).textContent = GB.r1(avgOf(grp(), s)); changed();
   }
+  else if (d.qs) { const s = stu(d.qs); if (v === null) delete s.quiz[d.q]; else s.quiz[d.q] = v; changed(); }
+  else if (d.behn) { const s = stu(d.behn); s.behavior = { rating: s.behavior?.rating || "", note: el.value }; changed(); }
+});
+document.addEventListener("change", e => {
+  const el = e.target, d = el.dataset; if (!D || !d) return;
+  if (d.abs) {
+    const s = stu(d.abs), day = $("#absDate").value;
+    s.absences = s.absences.filter(x => x !== day); if (el.checked) s.absences.push(day);
+    changed(); render();
+  }
+  if (d.beh) { const s = stu(d.beh); s.behavior = { rating: el.value, note: s.behavior?.note || "" }; changed(); }
 });
 document.addEventListener("click", e => {
   const d = e.target.dataset; if (!d || !D) return; const g = grp();
-  if (d.del) { const s = g.students.find(s => s.id === d.del); if (confirm(`حذف الطالب «${s.name}» ودرجاته؟`)) { g.students = g.students.filter(x => x !== s); changed(); render(); } }
-  if (d.regen) { const s = g.students.find(s => s.id === d.regen); if (confirm(`إنشاء رمز جديد للطالب «${s.name}»؟ الرمز القديم سيتوقف بعد النشر.`)) { s.code = GB.newCode(allCodes()); changed(); render(); } }
+  if (d.del) { const s = stu(d.del); if (confirm(`حذف الطالب «${s.name}» وكل بياناته؟`)) { g.students = g.students.filter(x => x !== s); changed(); render(); } }
+  if (d.regen) { const s = stu(d.regen); if (confirm(`إنشاء رمز جديد للطالب «${s.name}»؟ الرمز القديم سيتوقف بعد النشر.`)) { s.code = GB.newCode(allCodes()); changed(); render(); } }
   if (d.deltest) { const t = g.tests.find(t => t.id === d.deltest); if (confirm(`حذف اختبار «${t.title}» وكل درجاته؟`)) { g.tests = g.tests.filter(x => x !== t); g.students.forEach(s => delete s.scores[t.id]); changed(); render(); } }
+  if (d.actdel) { const [sid, aid] = d.actdel.split(":"), s = stu(sid); s.activities = s.activities.filter(a => a.id !== aid); changed(); render(); }
+  if (d.evdel) { if (confirm("حذف هذه الفعالية؟")) { D.events = D.events.filter(x => x.id !== d.evdel); changed(); render(); } }
+  if (d.qdel) { const q = D.quizzes.find(q => q.id === d.qdel); if (confirm(`حذف الاختبار «${q.title}» ونتائجه؟`)) { D.quizzes = D.quizzes.filter(x => x !== q); D.groups.forEach(gg => gg.students.forEach(s => delete s.quiz[q.id])); changed(); render(); } }
+  if (d.qtoggle) { const q = D.quizzes.find(q => q.id === d.qtoggle); q.open = q.open === false; changed(); render(); }
+  if (d.qedit) openQuiz(D.quizzes.find(q => q.id === d.qedit));
 });
 
-// طباعة الرموز
+// ---------- محرر الاختبار الإلكتروني ----------
+let qzEdit = null;
+function qBlock(q = { q: "", opts: ["", "", "", ""], a: 0 }) {
+  const n = uid();
+  const div = document.createElement("div"); div.className = "qb";
+  div.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b class="qn"></b><button type="button" class="x qrm">حذف السؤال</button></div>
+    <textarea class="qt" rows="2" placeholder="نص السؤال">${esc(q.q)}</textarea>
+    ${[0, 1, 2, 3].map(i => `<div class="opt"><input type="radio" name="a${n}" value="${i}" ${q.a === i ? "checked" : ""} aria-label="الإجابة الصحيحة"><input type="text" class="qo" placeholder="الخيار ${i + 1}" value="${esc(q.opts[i] || "")}"></div>`).join("")}
+    <span class="muted">أشّر على دائرة الإجابة الصحيحة.</span>`;
+  div.querySelector(".qrm").onclick = () => { div.remove(); numberQs(); };
+  $("#qzQs").append(div); numberQs();
+}
+const numberQs = () => document.querySelectorAll("#qzQs .qn").forEach((b, i) => b.textContent = "السؤال " + (i + 1));
+function openQuiz(q) {
+  qzEdit = q || null;
+  $("#qzHead").textContent = q ? "تعديل الاختبار" : "اختبار إلكتروني جديد";
+  $("#qzTitle").value = q?.title || "";
+  $("#qzOpen").checked = q ? q.open !== false : true;
+  const sel = new Set(q ? q.groups : [G]);
+  $("#qzGroups").innerHTML = D.groups.map(g => `<label class="inl"><input type="checkbox" value="${g.id}" ${sel.has(g.id) ? "checked" : ""}> ${esc(g.name)}</label>`).join("");
+  $("#qzQs").innerHTML = ""; (q?.questions || [undefined]).forEach(x => qBlock(x));
+  $("#qzErr").textContent = "";
+  $("#quizDlg").showModal();
+}
+$("#newQuiz").onclick = () => openQuiz();
+$("#qzAdd").onclick = () => qBlock();
+$("#quizForm").addEventListener("submit", e => {
+  if (e.submitter?.value !== "ok") return;
+  const title = $("#qzTitle").value.trim();
+  const groups = [...document.querySelectorAll("#qzGroups input:checked")].map(i => i.value);
+  const questions = [...document.querySelectorAll("#qzQs .qb")].map(b => {
+    const opts = [...b.querySelectorAll(".qo")].map(i => i.value.trim());
+    const a = Number(b.querySelector("input[type=radio]:checked")?.value ?? -1);
+    return { q: b.querySelector(".qt").value.trim(), opts, a };
+  });
+  let err = "";
+  if (!title) err = "اكتب عنوان الاختبار.";
+  else if (!groups.length) err = "اختر شعبة واحدة على الأقل.";
+  else if (!questions.length) err = "أضف سؤالاً واحداً على الأقل.";
+  else questions.forEach((q, i) => {
+    if (err) return;
+    if (!q.q) err = `اكتب نص السؤال ${i + 1}.`;
+    else if (q.opts.filter(Boolean).length < 2) err = `السؤال ${i + 1} يحتاج خيارين على الأقل.`;
+    else if (q.a < 0 || !q.opts[q.a]) err = `حدد الإجابة الصحيحة للسؤال ${i + 1}.`;
+  });
+  if (err) { e.preventDefault(); $("#qzErr").textContent = err; return; }
+  // احذف الخيارات الفارغة مع الحفاظ على الإجابة الصحيحة
+  questions.forEach(q => { const right = q.opts[q.a]; q.opts = q.opts.filter(Boolean); q.a = q.opts.indexOf(right); });
+  if (qzEdit) Object.assign(qzEdit, { title, groups, questions, open: $("#qzOpen").checked });
+  else D.quizzes.push({ id: uid(), title, groups, questions, open: $("#qzOpen").checked });
+  changed(); setTimeout(render);
+});
+
+// ---------- طباعة وتصدير ----------
 $("#printBtn").onclick = () => {
   const g = grp(), url = location.href.replace(/admin\.html.*$/, "");
   $("#printArea").innerHTML = g.students.map(s => `<div class="slip"><b>${esc(s.name)}</b><br>${esc(g.name)}<br>
     رمزك السري: <span class="code">${GB.fmtCode(s.code)}</span><br><small dir="ltr">${esc(url)}</small></div>`).join("");
   window.print();
 };
-
-// تصدير CSV
 $("#csvBtn").onclick = () => {
   const g = grp(), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["اسم الطالب", "الرمز", ...g.tests.map(t => `${t.title} (من ${t.max})`), "معدل اليومي %", `النهائي (من ${g.finalMax})`, "النهائي %"];
-  const rows = g.students.map(s => [s.name, GB.fmtCode(s.code), ...g.tests.map(t => s.scores[t.id] ?? ""), GB.r1(avgOf(g, s)), s.final ?? "", GB.r1(GB.pct(s.final, g.finalMax))]);
+  const head = ["اسم الطالب", "الرمز", "الفصل الأول - الشهر الأول", "الفصل الأول - الشهر الثاني", "معدل الفصل الأول", "نصف السنة",
+    "الفصل الثاني - الشهر الأول", "الفصل الثاني - الشهر الثاني", "معدل الفصل الثاني", "السعي السنوي", "معدل الاختبار اليومي %", "الغيابات", "السلوك"];
+  const rows = g.students.map(s => { const t = GB.terms(s.marks); return [s.name, GB.fmtCode(s.code), ...GB.COLS.map(([k]) => GB.r1(t[k]).replace("—", "")),
+    GB.r1(avgOf(g, s)).replace("—", ""), s.absences.length, s.behavior?.rating || ""]; });
   download(`درجات - ${g.name}.csv`, "﻿" + [head, ...rows].map(r => r.map(q).join(",")).join("\r\n"), "text/csv");
 };
 
-// الإعدادات
+// ---------- الإعدادات ----------
 $("#settingsBtn").onclick = () => {
   $("#sOwner").value = cfg.owner; $("#sRepo").value = cfg.repo; $("#sBranch").value = cfg.branch; $("#sDir").value = cfg.dir; $("#sToken").value = cfg.token; $("#sNewPw").value = "";
   $("#settings").showModal();
 };
-$("#settings").onclose = async () => {
+$("#settings").onclose = () => {
   if ($("#settings").returnValue !== "save") return;
   Object.assign(cfg, { owner: $("#sOwner").value.trim(), repo: $("#sRepo").value.trim(), branch: $("#sBranch").value.trim(), dir: $("#sDir").value.trim().replace(/^\/|\/$/g, ""), token: $("#sToken").value.trim() });
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
@@ -469,7 +694,6 @@ $("#settings").onclose = async () => {
     PW = np; changed(); toast("تغيّرت كلمة المرور. اضغط «نشر» لاعتمادها على كل الأجهزة");
   } else toast("تم حفظ الإعدادات");
 };
-
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>

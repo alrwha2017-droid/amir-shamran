@@ -1,10 +1,12 @@
-// مكتبة مشتركة لنظام الدرجات: تشفير، رموز الطلاب، حساب المعدلات.
-// students.json : سجل مشفّر لكل طالب، لا يُفتح إلا برمز الطالب.
-// admin.enc     : نسخة كاملة مشفّرة بكلمة مرور الأستاذ (للوحة التحكم).
+// مكتبة مشتركة لنظام الدرجات: تشفير، رموز الطلاب، الحسابات.
+// data/students.json : سجل مشفّر لكل طالب، لا يُفتح إلا برمز الطالب.
+// data/quizzes.json  : الاختبارات الإلكترونية، مشفّرة لكل شعبة بمفتاح لا يملكه إلا طلابها.
+// data/events.json   : الفعاليات (عامة).
+// data/admin.enc     : نسخة كاملة مشفّرة بكلمة مرور الأستاذ.
 const GB = (() => {
   const te = new TextEncoder(), td = new TextDecoder();
   const ITER = 150000;
-  const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // بدون حروف ملتبسة مثل O/0 و I/1
+  const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   const b64 = buf => { let s = ""; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s); };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -16,6 +18,8 @@ const GB = (() => {
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt: te.encode(salt), iterations: ITER, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
+  const rawKey = k => crypto.subtle.importKey("raw", unb64(k), "AES-GCM", false, ["encrypt", "decrypt"]);
+  const newKey = () => b64(rand(32));
   async function enc(key, obj) {
     const iv = rand(12);
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(JSON.stringify(obj)));
@@ -37,21 +41,49 @@ const GB = (() => {
     return hex(await crypto.subtle.digest("SHA-256", te.encode("look:" + salt + ":" + normCode(code))));
   }
 
-  // ---- ملف الأستاذ ----
+  // ---------- حسابات ----------
+  const num = v => (v === null || v === undefined || v === "" || isNaN(v)) ? null : Number(v);
+  const avg = (...xs) => { const v = xs.map(num).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  // ترتيب الدرجات: شهر1، شهر2، معدل الفصل الأول، نصف السنة، شهر1، شهر2، معدل الفصل الثاني، السعي السنوي
+  function terms(m = {}) {
+    const sem1 = avg(m.m1a, m.m2a), sem2 = avg(m.m1b, m.m2b), mid = num(m.mid);
+    const sai = (sem1 !== null && mid !== null && sem2 !== null) ? (sem1 + mid + sem2) / 3 : null;
+    return { m1a: num(m.m1a), m2a: num(m.m2a), sem1, mid, m1b: num(m.m1b), m2b: num(m.m2b), sem2, sai };
+  }
+  // [المفتاح، الاسم، المجموعة]  calc = محسوب تلقائياً
+  const COLS = [
+    ["m1a", "الشهر الأول", "t1"], ["m2a", "الشهر الثاني", "t1"], ["sem1", "معدل الفصل الأول", "calc"],
+    ["mid", "نصف السنة", "mid"],
+    ["m1b", "الشهر الأول", "t2"], ["m2b", "الشهر الثاني", "t2"], ["sem2", "معدل الفصل الثاني", "calc"],
+    ["sai", "السعي السنوي", "calc"]
+  ];
+  function dailyAvg(tests) {
+    const done = tests.filter(t => num(t.score) !== null && t.max > 0);
+    if (!done.length) return null;
+    return done.reduce((a, t) => a + num(t.score) / t.max, 0) / done.length * 100;
+  }
+  const pct = (score, max) => (num(score) === null || !max) ? null : num(score) / max * 100;
+  const r1 = v => v === null || v === undefined ? "—" : (Math.round(v * 10) / 10).toString();
+  const BEHAVIOR = ["ممتاز", "جيد جداً", "جيد", "متوسط", "مقبول", "يحتاج متابعة"];
+
+  // ---------- ملف الأستاذ ----------
   async function sealAdmin(password, data) {
     const salt = b64(rand(16));
-    return { v: 1, salt, ...(await enc(await pbkdf(password, "admin:" + salt), data)) };
+    return { v: 2, salt, ...(await enc(await pbkdf(password, "admin:" + salt), data)) };
   }
-  async function openAdmin(password, file) {
-    return dec(await pbkdf(password, "admin:" + file.salt), file);
-  }
+  async function openAdmin(password, file) { return dec(await pbkdf(password, "admin:" + file.salt), file); }
 
-  // ---- ملف الطلاب ----
-  function studentView(g, s) {
+  // ---------- ملف الطلاب ----------
+  const groupQuizzes = (data, g) => (data.quizzes || []).filter(q => q.groups.includes(g.id));
+  function studentView(data, g, s) {
     return {
-      name: s.name, group: g.name, school: g.school || "", stage: g.stage || "", section: g.section || "",
-      tests: g.tests.map(t => ({ title: t.title, date: t.date, max: t.max, score: s.scores[t.id] ?? null })),
-      final: { max: g.finalMax, score: s.final ?? null },
+      name: s.name, school: g.school, stage: g.stage, section: g.section, gid: g.id, gk: g.key,
+      marks: s.marks || {},
+      tests: g.tests.map(t => ({ title: t.title, date: t.date, max: t.max, score: s.scores?.[t.id] ?? null })),
+      quizzes: groupQuizzes(data, g).map(q => ({ id: q.id, title: q.title, max: q.questions.length, score: s.quiz?.[q.id] ?? null })),
+      absences: [...(s.absences || [])].sort(),
+      activities: (s.activities || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")),
+      behavior: s.behavior || null,
       updated: new Date().toISOString()
     };
   }
@@ -59,9 +91,9 @@ const GB = (() => {
     const salt = b64(rand(16)), recs = {};
     for (const g of data.groups) for (const s of g.students) {
       const key = await pbkdf(normCode(s.code), "stu:" + salt);
-      recs[await lookupId(salt, s.code)] = await enc(key, studentView(g, s));
+      recs[await lookupId(salt, s.code)] = await enc(key, studentView(data, g, s));
     }
-    return { v: 1, salt, updated: new Date().toISOString(), recs };
+    return { v: 2, salt, updated: new Date().toISOString(), recs };
   }
   async function findStudent(file, code) {
     const rec = file.recs[await lookupId(file.salt, code)];
@@ -69,15 +101,23 @@ const GB = (() => {
     return dec(await pbkdf(normCode(code), "stu:" + file.salt), rec);
   }
 
-  // ---- حسابات ----
-  const num = v => (v === null || v === undefined || v === "" || isNaN(v)) ? null : Number(v);
-  function dailyAvg(tests) { // معدل الاختبارات اليومية كنسبة مئوية
-    const done = tests.filter(t => num(t.score) !== null && t.max > 0);
-    if (!done.length) return null;
-    return done.reduce((a, t) => a + num(t.score) / t.max, 0) / done.length * 100;
+  // ---------- الاختبارات الإلكترونية ----------
+  async function buildQuizzes(data) {
+    const recs = {};
+    for (const g of data.groups) {
+      const qs = groupQuizzes(data, g).filter(q => q.open !== false && q.questions.length);
+      if (qs.length) recs[g.id] = await enc(await rawKey(g.key), qs);
+    }
+    return { v: 1, recs };
   }
-  const pct = (score, max) => (num(score) === null || !max) ? null : num(score) / max * 100;
-  const r1 = v => v === null ? "—" : (Math.round(v * 10) / 10).toString();
+  async function openQuizzes(file, gid, gk) {
+    const rec = file.recs?.[gid];
+    return rec ? dec(await rawKey(gk), rec) : [];
+  }
 
-  return { sealAdmin, openAdmin, buildStudents, findStudent, newCode, normCode, fmtCode, dailyAvg, pct, num, r1, b64 };
+  // ---------- الفعاليات ----------
+  const buildEvents = data => ({ v: 1, events: (data.events || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
+
+  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, newKey,
+    newCode, normCode, fmtCode, terms, COLS, dailyAvg, pct, num, r1, avg, BEHAVIOR };
 })();
