@@ -123,6 +123,10 @@ dialog form{display:grid;gap:12px}
   </header>
 
   <div class="wrap">
+    <div class="card" id="tokBanner" style="margin-top:16px;background:#fff6df;border-color:#f2d58f;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1">لنشر الدرجات مباشرة من هذه اللوحة، اضبط <b>مفتاح النشر</b> مرة واحدة فقط.</span>
+      <button class="btn sm" type="button" id="tokSetup">ضبط مفتاح النشر</button>
+    </div>
     <div class="bar" id="groupBar">
       <label>الشعبة<select id="groupSel"></select></label>
       <button class="btn gh sm" id="addGroup">+ شعبة جديدة</button>
@@ -230,7 +234,17 @@ dialog form{display:grid;gap:12px}
     <label>المستودع (Repo)<input id="sRepo" dir="ltr"></label>
     <label>الفرع (Branch)<input id="sBranch" dir="ltr"></label>
     <label>مجلد البيانات<input id="sDir" dir="ltr"></label>
-    <label>مفتاح GitHub (صلاحية Contents: Read and write)<input id="sToken" type="password" dir="ltr" autocomplete="off"></label>
+    <div class="card" style="background:var(--mint);border-color:#c5e6d3;display:grid;gap:6px;padding:14px">
+      <b>إنشاء مفتاح النشر (مرة واحدة)</b>
+      <ol class="muted" style="margin:0;padding-inline-start:18px">
+        <li>اضغط الزر بالأسفل (سيفتح GitHub والإعدادات معبّأة مسبقاً).</li>
+        <li>في «Repository access» اختر <b>Only select repositories</b> ثم <b>amir-shamran</b>.</li>
+        <li>تأكد أن <b>Contents</b> على <b>Read and write</b>، ثم اضغط <b>Generate token</b>.</li>
+        <li>انسخ المفتاح والصقه في الخانة هنا، ثم اضغط حفظ.</li>
+      </ol>
+      <a class="btn sm" id="tokLink" target="_blank" rel="noopener" style="justify-self:start">فتح صفحة إنشاء المفتاح في GitHub</a>
+    </div>
+    <label>مفتاح GitHub<input id="sToken" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_..."></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <label>تغيير كلمة مرور اللوحة (اتركه فارغاً لعدم التغيير)<input id="sNewPw" type="password" autocomplete="new-password"></label>
     <div class="row"><button class="btn" value="save">حفظ</button><button class="btn gh" value="cancel" formnovalidate>إلغاء</button></div>
@@ -373,7 +387,7 @@ $("#lockForm").onsubmit = async e => {
 let saveT;
 async function saveLocal() { localStorage.setItem(LS_DATA, JSON.stringify(await GB.sealAdmin(PW, D))); }
 function changed() { D.updated = new Date().toISOString(); dirty = true; status(); clearTimeout(saveT); saveT = setTimeout(saveLocal, 400); }
-function status() { $("#status").textContent = dirty ? "● تعديلات غير منشورة" : "✓ منشور"; }
+function status() { $("#status").textContent = dirty ? "● تعديلات غير منشورة" : "✓ منشور"; $("#tokBanner").classList.toggle("hidden", !!cfg.token); }
 function download(name, text, type = "application/json") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
@@ -680,7 +694,11 @@ $("#csvBtn").onclick = () => {
 };
 
 // ---------- الإعدادات ----------
+const tokURL = () => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+  name: "amir-shamran-site", description: "Publishing grades from the teacher panel", target_name: cfg.owner, expires_in: "366", contents: "write" });
+$("#tokSetup").onclick = () => $("#settingsBtn").click();
 $("#settingsBtn").onclick = () => {
+  $("#tokLink").href = tokURL();
   $("#sOwner").value = cfg.owner; $("#sRepo").value = cfg.repo; $("#sBranch").value = cfg.branch; $("#sDir").value = cfg.dir; $("#sToken").value = cfg.token; $("#sNewPw").value = "";
   $("#settings").showModal();
 };
@@ -693,6 +711,7 @@ $("#settings").onclose = () => {
     if (np.length < 6) return toast("كلمة المرور قصيرة، لم تتغير");
     PW = np; changed(); toast("تغيّرت كلمة المرور. اضغط «نشر» لاعتمادها على كل الأجهزة");
   } else toast("تم حفظ الإعدادات");
+  status();
 };
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 </script>
