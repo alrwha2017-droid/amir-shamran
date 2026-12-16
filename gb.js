@@ -131,6 +131,22 @@ const GB = (() => {
     return rec ? dec(await rawKey(gk), rec) : [];
   }
 
+  // ---------- التبليغات (مشفّرة لكل شعبة بمفتاحها: ما يقرأها إلا طلابها) ----------
+  const noticeFor = (n, g) => !n.to || n.to === "s:" + g.school || n.to === "g:" + g.id;
+  async function buildNotices(data) {
+    const recs = {};
+    for (const g of data.groups) {
+      const ns = (data.notices || []).filter(n => noticeFor(n, g)).sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+        .map(({ id, title, body, date, urgent }) => ({ id, title, body, date, urgent: !!urgent }));
+      if (ns.length) recs[g.id] = await enc(await rawKey(g.key), ns);
+    }
+    return { v: 1, recs };
+  }
+  async function openNotices(file, gid, gk) {
+    const rec = file.recs?.[gid];
+    return rec ? dec(await rawKey(gk), rec) : [];
+  }
+
   // ---------- الفعاليات ----------
   const buildEvents = data => ({ v: 1, events: (data.events || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
 
@@ -140,6 +156,6 @@ const GB = (() => {
   // معرّف فيديو يوتيوب من أي شكل رابط
   const ytId = u => (String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || null;
 
-  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, buildLectures, ytId, newKey, encBytes, decBytes, PAPER_TYPES,
+  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildNotices, openNotices, noticeFor, buildEvents, buildLectures, ytId, newKey, encBytes, decBytes, PAPER_TYPES,
     newCode, normCode, fmtCode, terms, COLS, dailyAvg, pct, num, r1, avg, BEHAVIOR };
 })();

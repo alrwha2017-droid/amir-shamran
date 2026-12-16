@@ -163,6 +163,7 @@ dialog form{display:grid;gap:12px}
       <button role="tab" data-t="act">النشاطات</button>
       <button role="tab" data-t="beh">السلوك</button>
       <button role="tab" data-t="lectures">المحاضرات</button>
+      <button role="tab" data-t="notices">التبليغات</button>
       <button role="tab" data-t="events">الفعاليات</button>
       <button role="tab" data-t="visits">الدخول</button>
     </div>
@@ -279,6 +280,21 @@ dialog form{display:grid;gap:12px}
       </form>
       <p class="muted">المحاضرات عامة: تظهر لكل زوّار الموقع في قسم «المحاضرات» مرتّبة حسب المرحلة. رفع الملفات يحتاج <b>مفتاح النشر</b>، وبعد الإضافة اضغط <b>نشر التحديثات</b>.</p>
       <div class="ev" id="lecList"></div>
+    </section>
+
+    <section data-p="notices">
+      <form class="card mb" id="addNotice" style="display:grid;gap:10px">
+        <div class="row">
+          <label style="flex:1 1 220px">عنوان التبليغ<input id="nTitle" required maxlength="120" placeholder="مثلاً: امتحان الشهر الثاني يوم الأحد"></label>
+          <label>التاريخ<input type="date" id="nDate"></label>
+          <label style="flex:1 1 220px">إلى<select id="nTo"></select></label>
+        </div>
+        <label>التفاصيل<textarea id="nBody" rows="3" placeholder="مثلاً: يشمل الفصل الثالث والرابع، والدوام الساعة 8"></textarea></label>
+        <div class="row"><label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="nUrgent" style="width:auto"> تبليغ مهم (يظهر باللون الأحمر)</label>
+          <button class="btn">+ إضافة تبليغ</button></div>
+      </form>
+      <p class="muted">التبليغات خاصة: تظهر للطالب فقط بعد دخوله باسمه ورمزه، وكل شعبة تشوف التبليغات المرسلة إلها بس. بعد الإضافة اضغط <b>نشر التحديثات</b>.</p>
+      <div class="ev" id="ntList"></div>
     </section>
 
     <section data-p="events">
@@ -426,7 +442,7 @@ function mergeData(base, other, otherWins) {
       if (os.behavior != null && (bs.behavior == null || otherWins) && !same(bs.behavior, os.behavior)) { bs.behavior = cl(os.behavior); n++; }
     }
   }
-  for (const f of ["quizzes", "events", "lectures"]) for (const it of other[f] || []) if (!(base[f] ??= []).some(x => x.id === it.id)) { base[f].push(cl(it)); n++; }
+  for (const f of ["quizzes", "events", "lectures", "notices"]) for (const it of other[f] || []) if (!(base[f] ??= []).some(x => x.id === it.id)) { base[f].push(cl(it)); n++; }
   if (!base.logUrl && other.logUrl) { base.logUrl = other.logUrl; n++; }
   base.seeds = [...new Set([...(base.seeds || []), ...(other.seeds || [])])];
   return n;
@@ -582,6 +598,7 @@ $("#publishBtn").onclick = async () => {
       ["students.json", JSON.stringify(await GB.buildStudents(D)), "تحديث درجات الطلاب"],
       ["quizzes.json", JSON.stringify(await GB.buildQuizzes(D)), "تحديث الاختبارات الإلكترونية"],
       ["events.json", JSON.stringify(GB.buildEvents(D)), "تحديث الفعاليات"],
+      ["notices.json", JSON.stringify(await GB.buildNotices(D)), "تحديث التبليغات"],
       ["lectures.json", JSON.stringify(GB.buildLectures(D)), "تحديث المحاضرات"],
       ["admin.enc", JSON.stringify(await GB.sealAdmin(PW, D)), "تحديث نسخة الأستاذ"]
     ];
@@ -618,11 +635,11 @@ const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة
 // ---------- العرض ----------
 function render() {
   $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
-  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures" || tab === "visits");
+  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures" || tab === "visits" || tab === "notices");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
   status();
-  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents, visits: rVisits })[tab]();
+  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents, visits: rVisits, notices: rNotices })[tab]();
 }
 
 // ---------- سجل الدخول ----------
@@ -873,6 +890,28 @@ $("#addLec").onsubmit = async e => {
   }
   btn.disabled = false; btn.textContent = "+ إضافة محاضرة";
 };
+
+const toLabel = t => !t ? "كل الطلاب" : t.startsWith("s:") ? "طلاب " + t.slice(2) : (D.groups.find(g => "g:" + g.id === t)?.name || "شعبة محذوفة");
+function rNotices() {
+  D.notices ??= [];
+  $("#nDate").value ||= today();
+  const cur = $("#nTo").value;
+  $("#nTo").innerHTML = `<option value="">كل الطلاب</option><optgroup label="مدرسة كاملة">${SCHOOLS.map(x => `<option value="s:${esc(x)}">${esc(x)}</option>`).join("")}</optgroup>` +
+    `<optgroup label="شعبة وحدة">${D.groups.map(g => `<option value="g:${g.id}">${esc(g.name)}</option>`).join("")}</optgroup>`;
+  $("#nTo").value = cur;
+  $("#ntList").innerHTML = !D.notices.length ? `<div class="card empty">لا توجد تبليغات بعد.</div>` :
+    D.notices.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(n => {
+      const cnt = D.groups.filter(g => GB.noticeFor(n, g)).reduce((a, g) => a + g.students.length, 0);
+      return `<div class="card" ${n.urgent ? `style="border-color:#e8a4a4;background:#fff5f5"` : ""}>
+      <div class="row"><b>${n.urgent ? "🔴 " : ""}${esc(n.title)}</b><button class="x" data-ntdel="${n.id}">حذف</button></div>
+      <div class="muted">${n.date || ""} · إلى: ${esc(toLabel(n.to))} (${cnt} طالب)</div>${n.body ? `<div style="white-space:pre-line">${esc(n.body)}</div>` : ""}</div>`; }).join("");
+}
+$("#addNotice").onsubmit = e => {
+  e.preventDefault(); D.notices ??= [];
+  D.notices.push({ id: uid(), title: $("#nTitle").value.trim(), body: $("#nBody").value.trim(), date: $("#nDate").value, to: $("#nTo").value, urgent: $("#nUrgent").checked });
+  $("#nTitle").value = ""; $("#nBody").value = ""; $("#nUrgent").checked = false; changed(); render(); toast("تمت الإضافة. اضغط «نشر التحديثات» حتى يوصل للطلاب");
+};
+$("#ntList").onclick = e => { const id = e.target.dataset.ntdel; if (id && confirm("حذف التبليغ؟")) { D.notices = D.notices.filter(n => n.id !== id); changed(); render(); } };
 
 function rEvents() {
   $("#eDate").value ||= today();
