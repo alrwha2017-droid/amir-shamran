@@ -517,7 +517,8 @@ $("lookup").addEventListener("submit", async e => {
     const who = await devHash(st), bound = devGet();
     if (bound && bound !== who) { msg.textContent = "هذا الجهاز مربوط بطالب آخر، فلا يمكن فتح رمز ثانٍ عليه. كل طالب يدخل من جهازه فقط. إذا تحتاج تغيير، راجع الأستاذ."; return; }
     devSet(who);
-    msg.textContent = ""; ST = st; CODE = code; show(); ping(st); loadNotices(st);
+    msg.textContent = ""; ST = st; CODE = code; show();
+    try { ping(st); loadNotices(st).catch(() => {}); } catch {}
     try { sessionStorage.setItem("gb_code", code); sessionStorage.setItem("gb_name", $("sname").value); } catch {}
   } catch (x) { msg.textContent = x.message === "nofile" ? "لم تُنشر الدرجات بعد." : "تعذّر تحميل البيانات، حاول مرة أخرى."; }
 });
@@ -538,6 +539,20 @@ function ping(st) {
       fetch(url, { method: "POST", mode: "no-cors", keepalive: true,
         body: JSON.stringify({ g: st.gid, s: st.sid || "", d: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "m" : "d" }) }).catch(() => {});
   } catch {}
+}
+// التبليغات: تظهر فوق الدرجات، والجديدة (اللي ما شافها هذا الجهاز) تتعلّم بـ «جديد»
+async function loadNotices(st) {
+  let ns = [];
+  try { ns = await GB.openNotices(await getJSON("data/notices.json"), st.gid, st.gk); } catch {}
+  $("ntBlk").classList.toggle("hidden", !ns.length);
+  if (!ns.length) return;
+  const K = "gb_seen_nt", seen = new Set((() => { try { return JSON.parse(localStorage.getItem(K) || "[]"); } catch { return []; } })());
+  const fresh = ns.filter(n => !seen.has(n.id)).length;
+  $("ntNew").textContent = fresh + " جديد"; $("ntNew").classList.toggle("hidden", !fresh);
+  $("rNotices").innerHTML = ns.map(n => `<div class="nt ${n.urgent ? "urg" : ""} ${seen.has(n.id) ? "" : "new"}">
+    <b>${esc(n.title)}${seen.has(n.id) ? "" : `<span class="tag">جديد</span>`}${n.urgent ? `<span class="tag">مهم</span>` : ""}</b>
+    <small>${esc(n.date || "")}</small>${n.body ? `<p>${esc(n.body)}</p>` : ""}</div>`).join("");
+  try { localStorage.setItem(K, JSON.stringify([...new Set([...seen, ...ns.map(n => n.id)])].slice(-300))); } catch {}
 }
 function show() {
   const st = ST;
