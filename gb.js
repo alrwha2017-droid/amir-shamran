@@ -46,7 +46,9 @@ const GB = (() => {
   const avg = (...xs) => { const v = xs.map(num).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   // ترتيب الدرجات: شهر1، شهر2، معدل الفصل الأول، نصف السنة، شهر1، شهر2، معدل الفصل الثاني، السعي السنوي
   function terms(m = {}) {
-    const sem1 = avg(m.m1a, m.m2a), sem2 = avg(m.m1b, m.m2b), mid = num(m.mid);
+    // معدل الفصل لا يُحسب إلا بعد إدخال الشهرين معاً
+    const both = (a, b) => (num(a) !== null && num(b) !== null) ? avg(a, b) : null;
+    const sem1 = both(m.m1a, m.m2a), sem2 = both(m.m1b, m.m2b), mid = num(m.mid);
     const sai = (sem1 !== null && mid !== null && sem2 !== null) ? (sem1 + mid + sem2) / 3 : null;
     return { m1a: num(m.m1a), m2a: num(m.m2a), sem1, mid, m1b: num(m.m1b), m2b: num(m.m2b), sem2, sai };
   }
