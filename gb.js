@@ -2,7 +2,9 @@
 // data/students.json : سجل مشفّر لكل طالب، لا يُفتح إلا برمز الطالب.
 // data/quizzes.json  : الاختبارات الإلكترونية، مشفّرة لكل شعبة بمفتاح لا يملكه إلا طلابها.
 // data/events.json   : الفعاليات (عامة).
+// data/lectures.json : المحاضرات (عامة)، وملفاتها في data/lectures/.
 // data/admin.enc     : نسخة كاملة مشفّرة بكلمة مرور الأستاذ.
+// data/papers/*.bin  : صور أوراق الامتحانات، كل صورة مشفّرة بمفتاح خاص لا يوجد إلا في سجل الطالب المشفّر.
 const GB = (() => {
   const te = new TextEncoder(), td = new TextDecoder();
   const ITER = 150000;
@@ -19,6 +21,15 @@ const GB = (() => {
       base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
   const rawKey = k => crypto.subtle.importKey("raw", unb64(k), "AES-GCM", false, ["encrypt", "decrypt"]);
+  // ---------- ملفات ثنائية (صور أوراق الامتحانات): iv (12 بايت) + النص المشفّر ----------
+  async function encBytes(k, bytes) {
+    const iv = rand(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await rawKey(k), bytes));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+  }
+  async function decBytes(k, buf) {
+    const u = new Uint8Array(buf);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, await rawKey(k), u.slice(12)));
+  }
   const newKey = () => b64(rand(32));
   async function enc(key, obj) {
     const iv = rand(12);
@@ -66,6 +77,7 @@ const GB = (() => {
   }
   const pct = (score, max) => (num(score) === null || !max) ? null : num(score) / max * 100;
   const r1 = v => v === null || v === undefined ? "—" : (Math.round(v * 10) / 10).toString();
+  const PAPER_TYPES = { daily: "اختبار يومي", monthly: "امتحان شهري" };
   const BEHAVIOR = ["ممتاز", "جيد جداً", "جيد", "متوسط", "مقبول", "يحتاج متابعة"];
 
   // ---------- ملف الأستاذ ----------
@@ -86,6 +98,8 @@ const GB = (() => {
       absences: [...(s.absences || [])].sort(),
       activities: (s.activities || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")),
       behavior: s.behavior || null,
+      papers: (g.papers || []).filter(p => s.papers?.[p.id]?.length)
+        .map(p => ({ title: p.title, type: p.type, date: p.date, pages: s.papers[p.id].map(x => ({ f: x.f, k: x.k })) })),
       updated: new Date().toISOString()
     };
   }
@@ -120,6 +134,12 @@ const GB = (() => {
   // ---------- الفعاليات ----------
   const buildEvents = data => ({ v: 1, events: (data.events || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
 
-  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, newKey,
+  // ---------- المحاضرات (عامة) ----------
+  const buildLectures = data => ({ v: 1, lectures: (data.lectures || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .map(({ id, title, stage, date, body, video, files }) => ({ id, title, stage, date, body, video, files })) });
+  // معرّف فيديو يوتيوب من أي شكل رابط
+  const ytId = u => (String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || null;
+
+  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, buildLectures, ytId, newKey, encBytes, decBytes, PAPER_TYPES,
     newCode, normCode, fmtCode, terms, COLS, dailyAvg, pct, num, r1, avg, BEHAVIOR };
 })();

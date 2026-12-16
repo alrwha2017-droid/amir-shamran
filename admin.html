@@ -74,6 +74,12 @@ th small{display:block;font-weight:400;color:var(--dim)}
 .ev .card .row{justify-content:space-between;align-items:center}
 .pill{display:inline-block;font-size:12px;background:var(--mint);color:var(--g2);border-radius:99px;padding:1px 10px;font-weight:700}
 .pill.off{background:#f3e3e1;color:var(--red)}
+.pp{display:inline-flex;gap:4px;align-items:center}
+.pp .lnk{font-size:13px}
+.pv{display:grid;gap:12px}
+.pv figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.pv img{display:block;width:100%;height:auto;min-height:60px}
+.pv figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:14px}
 
 dialog{border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}
 dialog.big{max-width:760px}
@@ -130,9 +136,9 @@ dialog form{display:grid;gap:12px}
       <button class="btn sm gh" type="button" id="syncSkip">تجاهل</button>
     </form>
     <form class="card hidden" id="seedForm" style="margin-top:16px;background:#e3f4ea;border-color:#b9e0c9;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <span style="flex:1 1 260px"><b>أسماء طلاب جاهزة للإضافة.</b> أدخل <b>رمز التجهيز</b> لإضافتهم.<br><small>اكتب الرمز بالأحرف الإنكليزية (غيّر لوحة المفاتيح إلى English).</small></span>
+      <span style="flex:1 1 260px"><b>أسماء طلاب (ودرجات) جاهزة للإضافة.</b> أدخل <b>رمز التجهيز</b> لإضافتهم.<br><small>اكتب الرمز بالأحرف الإنكليزية (غيّر لوحة المفاتيح إلى English).</small></span>
       <input id="seedCode" dir="ltr" lang="en" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" required style="font:700 18px ui-monospace,monospace;letter-spacing:2px;text-align:center;width:170px">
-      <button class="btn sm">إضافة الطلاب</button>
+      <button class="btn sm">إضافة</button>
     </form>
     <div class="card" id="tokBanner" style="margin-top:16px;background:#fff6df;border-color:#f2d58f;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <span style="flex:1">لنشر الدرجات مباشرة من هذه اللوحة، اضبط <b>مفتاح النشر</b> مرة واحدة فقط.</span>
@@ -151,10 +157,12 @@ dialog form{display:grid;gap:12px}
       <button role="tab" data-t="names">أسماء الطلاب</button>
       <button role="tab" data-t="grades">الدرجات</button>
       <button role="tab" data-t="daily">الاختبار اليومي</button>
+      <button role="tab" data-t="papers">أوراق الامتحانات</button>
       <button role="tab" data-t="quiz">الاختبارات الإلكترونية</button>
       <button role="tab" data-t="abs">الغيابات</button>
       <button role="tab" data-t="act">النشاطات</button>
       <button role="tab" data-t="beh">السلوك</button>
+      <button role="tab" data-t="lectures">المحاضرات</button>
       <button role="tab" data-t="events">الفعاليات</button>
     </div>
 
@@ -164,8 +172,10 @@ dialog form{display:grid;gap:12px}
         <button class="btn">+ إضافة طالب</button>
         <button class="btn gh" type="button" id="bulkBtn">إضافة عدة أسماء</button>
         <button class="btn gh" type="button" id="printBtn">طباعة الرموز</button>
+        <button class="btn gh" type="button" id="printAllBtn">طباعة رموز كل الشعب</button>
+        <button class="btn gh" type="button" id="codesCsvBtn">تنزيل كل الرموز (إكسل)</button>
       </form>
-      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه فقط. أعطِ كل طالب رمزه.</p>
+      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه وأوراق امتحاناته فقط. أعطِ كل طالب رمزه.</p>
       <div class="tbl" id="namesTbl"></div>
     </section>
 
@@ -185,6 +195,19 @@ dialog form{display:grid;gap:12px}
         <button class="btn">+ إضافة اختبار</button>
       </form>
       <div class="tbl" id="dailyTbl"></div>
+    </section>
+
+    <section data-p="papers">
+      <form class="row card mb" id="addPaper">
+        <label>النوع<select id="pType"><option value="daily">اختبار يومي</option><option value="monthly">امتحان شهري</option></select></label>
+        <label style="flex:1 1 180px">عنوان الامتحان<input id="pTitle" required list="pTitles" placeholder="مثلاً: الخلية / الشهر الأول"></label>
+        <datalist id="pTitles"></datalist>
+        <label>التاريخ<input type="date" id="pDate"></label>
+        <button class="btn">+ إضافة امتحان</button>
+      </form>
+      <p class="muted">صوّر ورقة امتحان كل طالب وارفعها في خانته (يمكن رفع أكثر من صفحة). تُصغَّر الصور وتُشفَّر قبل رفعها، فلا يراها إلا الطالب وولي أمره برمز الطالب. الرفع يحتاج <b>مفتاح النشر</b>، وبعد الانتهاء اضغط <b>نشر التحديثات</b>.</p>
+      <div class="tbl" id="papersTbl"></div>
+      <input type="file" id="paperFile" accept="image/*" multiple hidden>
     </section>
 
     <section data-p="quiz">
@@ -221,6 +244,24 @@ dialog form{display:grid;gap:12px}
       <div class="tbl" id="behTbl"></div>
     </section>
 
+    <section data-p="lectures">
+      <form class="card mb" id="addLec" style="display:grid;gap:10px">
+        <div class="row">
+          <label style="flex:1 1 220px">عنوان المحاضرة<input id="lTitle" required placeholder="مثلاً: المحاضرة 3 - الانقسام الخلوي"></label>
+          <label>المرحلة<select id="lStage"></select></label>
+          <label>التاريخ<input type="date" id="lDate"></label>
+        </div>
+        <label>الشرح / ملاحظات (اختياري)<textarea id="lBody" rows="3" placeholder="اكتب الشرح أو ملخص المحاضرة"></textarea></label>
+        <div class="row">
+          <label style="flex:1 1 260px">رابط فيديو (اختياري)<input id="lVideo" type="url" dir="ltr" placeholder="https://youtube.com/..."></label>
+          <label style="flex:1 1 260px">ملفات PDF أو صور (اختياري)<input id="lFiles" type="file" accept="application/pdf,image/*" multiple></label>
+        </div>
+        <div><button class="btn" id="lBtn">+ إضافة محاضرة</button></div>
+      </form>
+      <p class="muted">المحاضرات عامة: تظهر لكل زوّار الموقع في قسم «المحاضرات» مرتّبة حسب المرحلة. رفع الملفات يحتاج <b>مفتاح النشر</b>، وبعد الإضافة اضغط <b>نشر التحديثات</b>.</p>
+      <div class="ev" id="lecList"></div>
+    </section>
+
     <section data-p="events">
       <form class="card mb" id="addEvent" style="display:grid;gap:10px">
         <div class="row">
@@ -247,7 +288,7 @@ dialog form{display:grid;gap:12px}
     <button class="btn gh" type="button" id="noTokShare">إرسال ملفات النشر (بديل)</button>
     <button class="btn gh" type="button" id="noTokClose">إلغاء</button>
   </div>
-  <p class="muted" style="font-size:13px;margin-top:12px">«إرسال الملفات» يرسل 4 ملفات مشفّرة تقدر تدزها حتى تُرفع للموقع. ما تنفتح ولا تنقرأ، وهذا طبيعي.</p>
+  <p class="muted" style="font-size:13px;margin-top:12px">«إرسال الملفات» يرسل ملفات النشر تقدر تدزها حتى تُرفع للموقع. ما تنفتح ولا تنقرأ، وهذا طبيعي.</p>
 </dialog>
 <dialog id="settings">
   <form method="dialog">
@@ -309,10 +350,18 @@ dialog form{display:grid;gap:12px}
   </form>
 </dialog>
 
+<dialog id="paperDlg" class="big">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h3 id="pvHead"></h3>
+    <div class="row"><button class="btn sm" type="button" id="pvAdd">+ إضافة صفحة</button><button class="btn gh sm" type="button" id="pvClose">إغلاق</button></div>
+  </div>
+  <div class="pv" id="pvBody"></div>
+</dialog>
+
 <div id="printArea"></div>
 <div id="toast" role="status"></div>
 
-<script src="gb.js?v=3"></script>
+<script src="gb.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -324,6 +373,7 @@ const SCHOOLS = ["ثانوية إيليا الأهلية", "ثانوية بوا�
 const STAGES = ["الأول المتوسط", "الثاني المتوسط", "الثالث المتوسط", "الرابع الإعدادي", "الخامس الإعدادي", "السادس الإعدادي"];
 $("#gSchool").innerHTML = SCHOOLS.map(x => `<option>${x}</option>`).join("");
 $("#gStage").innerHTML = STAGES.map(x => `<option>${x}</option>`).join("");
+$("#lStage").innerHTML = `<option value="">جميع المراحل</option>` + STAGES.map(x => `<option>${x}</option>`).join("");
 $("#eSchool").innerHTML = `<option value="">جميع المدارس</option>` + SCHOOLS.map(x => `<option>${x}</option>`).join("");
 
 const LS_DATA = "gb_admin_enc", LS_CFG = "gb_cfg";
@@ -344,14 +394,35 @@ async function ghGetRaw(p) {
   return r.text();
 }
 const b64utf8 = t => { const b = new TextEncoder().encode(t); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
-async function ghPut(p, text, msg) {
+async function ghPut(p, text, msg, isNew) {
   let sha;
-  const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
-  if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub " + g.status);
+  if (!isNew) {
+    const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
+    if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub " + g.status);
+  }
+  const content = typeof text === "string" ? b64utf8(text) : bytesB64(text);
   const r = await fetch(ghBase(p), { method: "PUT", headers: ghHead(),
-    body: JSON.stringify({ message: msg, content: b64utf8(text), branch: cfg.branch, sha }) });
+    body: JSON.stringify({ message: msg, content, branch: cfg.branch, sha }) });
   if (!r.ok) throw new Error("GitHub " + r.status + ": " + ((await r.json().catch(() => ({}))).message || ""));
 }
+function bytesB64(u) { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function ghGetBin(p) {
+  const r = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch) + "&t=" + Date.now(),
+    { headers: { ...ghHead(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  return r.arrayBuffer();
+}
+async function ghDel(p, msg) {
+  const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
+  if (!g.ok) return;
+  await fetch(ghBase(p), { method: "DELETE", headers: ghHead(), body: JSON.stringify({ message: msg, sha: (await g.json()).sha, branch: cfg.branch }) });
+}
+// يحذف صور الأوراق من الموقع (بلا انتظار). الملفات مشفّرة، فلو فشل الحذف لا يُكشف شيء.
+function dropFiles(dir, list) {
+  if (!cfg.token || !list.length) return;
+  (async () => { for (const x of list) try { await ghDel(dir + x.f, "حذف ملف"); } catch (e) { console.warn(e); } })();
+}
+const dropPages = pages => dropFiles("papers/", pages);
 
 // ---------- تحميل ----------
 async function loadRemoteAdmin() {
@@ -373,10 +444,10 @@ let remoteFile = null, localFile = JSON.parse(localStorage.getItem(LS_DATA) || "
 })();
 
 function migrate() {
-  D.quizzes ??= []; D.events ??= [];
+  D.quizzes ??= []; D.events ??= []; D.lectures ??= [];
   for (const g of D.groups) {
-    g.key ??= GB.newKey(); g.tests ??= [];
-    for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; }
+    g.key ??= GB.newKey(); g.tests ??= []; g.papers ??= [];
+    for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; s.papers ??= {}; }
   }
 }
 
@@ -388,7 +459,7 @@ $("#lockForm").onsubmit = async e => {
     if (!remoteFile && !localFile) {
       if (pw.length < 6) throw "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
       if (pw !== $("#pw2").value) throw "كلمتا المرور غير متطابقتين.";
-      D = { groups: [], quizzes: [], events: [], updated: new Date().toISOString() }; dirty = true;
+      D = { groups: [], quizzes: [], events: [], lectures: [], updated: new Date().toISOString() }; dirty = true;
     } else {
       let loc = null, rem = null;
       if (localFile) try { loc = await GB.openAdmin(pw, localFile); } catch {}
@@ -449,6 +520,7 @@ $("#publishBtn").onclick = async () => {
       ["students.json", JSON.stringify(await GB.buildStudents(D)), "تحديث درجات الطلاب"],
       ["quizzes.json", JSON.stringify(await GB.buildQuizzes(D)), "تحديث الاختبارات الإلكترونية"],
       ["events.json", JSON.stringify(GB.buildEvents(D)), "تحديث الفعاليات"],
+      ["lectures.json", JSON.stringify(GB.buildLectures(D)), "تحديث المحاضرات"],
       ["admin.enc", JSON.stringify(await GB.sealAdmin(PW, D)), "تحديث نسخة الأستاذ"]
     ];
     if (cfg.token) {
@@ -464,7 +536,7 @@ $("#publishBtn").onclick = async () => {
 // ---------- بيانات ----------
 const groupName = g => `${g.stage}${g.section ? " - " + g.section : ""} · ${g.school}`;
 function newGroup(school = SCHOOLS[0], stage = STAGES[5], section = "أ") {
-  const g = { id: uid(), key: GB.newKey(), school, stage, section, tests: [], students: [] };
+  const g = { id: uid(), key: GB.newKey(), school, stage, section, tests: [], papers: [], students: [] };
   g.name = groupName(g); return g;
 }
 const grp = () => D.groups.find(g => g.id === G);
@@ -472,7 +544,7 @@ const stu = id => grp().students.find(s => s.id === id);
 const allCodes = () => new Set(D.groups.flatMap(g => g.students.map(s => s.code)));
 function addStudentName(name) {
   name = name.trim(); if (!name) return;
-  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
+  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null });
 }
 const avgOf = (g, s) => GB.dailyAvg(g.tests.map(t => ({ max: t.max, score: s.scores[t.id] })));
 const gQuizzes = () => D.quizzes.filter(q => q.groups.includes(G));
@@ -481,11 +553,11 @@ const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة
 // ---------- العرض ----------
 function render() {
   $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
-  $("#groupBar").classList.toggle("hidden", tab === "events");
+  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
   status();
-  ({ names: rNames, grades: rGrades, daily: rDaily, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, events: rEvents })[tab]();
+  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents })[tab]();
 }
 
 function rNames() {
@@ -526,6 +598,81 @@ function rDaily() {
       `<td data-avg="${s.id}">${GB.r1(avgOf(g, s))}</td></tr>`).join("") +
     `</tbody></table>` + (g.tests.length ? "" : `<div class="empty">أضف أول اختبار يومي من الأعلى.</div>`);
 }
+
+function rPapers() {
+  const g = grp();
+  $("#pDate").value ||= today();
+  $("#pTitles").innerHTML = [...new Set([...g.tests.map(t => t.title), "الشهر الأول", "الشهر الثاني"])].map(t => `<option value="${esc(t)}">`).join("");
+  const sets = g.papers.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  $("#papersTbl").innerHTML = !g.students.length ? none :
+    `<table><thead><tr><th class="nm">اسم الطالب</th>` +
+    sets.map(p => `<th>${esc(p.title)}<small>${GB.PAPER_TYPES[p.type]} · ${p.date || ""}</small><button class="x" data-pdel="${p.id}">حذف</button></th>`).join("") +
+    `</tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>` + sets.map(p => {
+      const n = s.papers?.[p.id]?.length || 0;
+      return `<td><span class="pp">${n ? `<button class="lnk" data-pview="${s.id}:${p.id}">✓ ${n} ${n === 1 ? "صفحة" : "صفحات"}</button>` : ""}<button class="lnk" data-pup="${s.id}:${p.id}">${n ? "+" : "رفع الورقة"}</button></span></td>`;
+    }).join("") + `</tr>`).join("") + `</tbody></table>` +
+    (sets.length ? "" : `<div class="empty">أضف أول امتحان من الأعلى، ثم ارفع ورقة كل طالب.</div>`);
+}
+
+// تصغير الصورة قبل التشفير والرفع (أطول ضلع 1800 بكسل، JPEG)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const sc = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.75));
+  return new Uint8Array(await b.arrayBuffer());
+}
+let upTarget = null;
+function needToken() {
+  if (cfg.token) return false;
+  toast("رفع الأوراق يحتاج مفتاح النشر"); $("#settingsBtn").click(); return true;
+}
+$("#paperFile").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length || !upTarget) return;
+  const { s, p } = upTarget; let ok = 0;
+  for (const [i, f] of files.entries()) {
+    toast(`جارِ رفع الصفحة ${i + 1} من ${files.length}…`);
+    try {
+      const k = GB.newKey(), name = GB.newKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 24) + ".bin";
+      await ghPut("papers/" + name, await GB.encBytes(k, await shrink(f)), "رفع ورقة امتحان", true);
+      ((s.papers ??= {})[p.id] ??= []).push({ f: name, k }); ok++; changed();
+    } catch (x) { alert(`تعذّر رفع «${f.name}»: ` + (x.message || x)); }
+  }
+  if (ok) toast(`تم رفع ${ok} ${ok === 1 ? "صفحة" : "صفحات"} ✓ اضغط «نشر التحديثات» حتى يراها الطالب`);
+  render(); if ($("#paperDlg").open) openPaper(s, p);
+};
+function pickPaper(s, p) { if (needToken()) return; upTarget = { s, p }; $("#paperFile").click(); }
+
+let pvUrls = [];
+function openPaper(s, p) {
+  pvUrls.forEach(URL.revokeObjectURL); pvUrls = []; upTarget = { s, p };
+  const pages = s.papers?.[p.id] || [];
+  $("#pvHead").textContent = `${s.name} · ${p.title}`;
+  $("#pvBody").innerHTML = !pages.length ? `<div class="empty">لا توجد صفحات.</div>` :
+    pages.map((x, i) => `<figure><img alt="الصفحة ${i + 1}" data-pimg="${i}"><figcaption>الصفحة ${i + 1}<button class="x" data-ppdel="${i}">حذف الصفحة</button></figcaption></figure>`).join("");
+  if (!$("#paperDlg").open) $("#paperDlg").showModal();
+  if (!cfg.token) return;
+  pages.forEach(async (x, i) => {
+    try {
+      const u = URL.createObjectURL(new Blob([await GB.decBytes(x.k, await ghGetBin("papers/" + x.f))], { type: "image/jpeg" }));
+      pvUrls.push(u); const img = $(`[data-pimg="${i}"]`); if (img) img.src = u;
+    } catch (e) { const img = $(`[data-pimg="${i}"]`); if (img) img.alt = "تعذّر تحميل الصفحة"; }
+  });
+}
+$("#pvClose").onclick = () => $("#paperDlg").close();
+$("#paperDlg").onclose = () => { pvUrls.forEach(URL.revokeObjectURL); pvUrls = []; };
+$("#pvAdd").onclick = () => upTarget && pickPaper(upTarget.s, upTarget.p);
+$("#pvBody").onclick = e => {
+  const i = e.target.dataset.ppdel; if (i === undefined || !upTarget) return;
+  const { s, p } = upTarget;
+  if (!confirm("حذف هذه الصفحة؟")) return;
+  dropPages(s.papers[p.id].splice(Number(i), 1));
+  if (!s.papers[p.id].length) delete s.papers[p.id];
+  changed(); render(); openPaper(s, p);
+};
 
 function rQuiz() {
   const g = grp(), qs = gQuizzes();
@@ -571,6 +718,44 @@ function rBeh() {
       <td><input class="wide" data-behn="${s.id}" value="${esc(s.behavior?.note || "")}" placeholder="اختياري" aria-label="ملاحظة"></td></tr>`).join("") + `</tbody></table>`;
 }
 
+const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " م.ب" : Math.max(1, Math.round(n / 1024)) + " ك.ب";
+function rLectures() {
+  $("#lDate").value ||= today();
+  $("#lecList").innerHTML = !D.lectures.length ? `<div class="card empty">لا توجد محاضرات بعد.</div>` :
+    D.lectures.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(l => `<div class="card">
+      <div class="row"><b>${esc(l.title)}</b><button class="x" data-lecdel="${l.id}">حذف</button></div>
+      <div class="muted">${l.date || ""} · ${esc(l.stage || "جميع المراحل")}${l.video ? " · فيديو" : ""}${l.files.length ? ` · ${l.files.length} ملف` : ""}</div>
+      ${l.body ? `<div style="white-space:pre-line">${esc(l.body)}</div>` : ""}
+      ${l.files.length ? `<div class="muted">${l.files.map(f => `<a href="data/lectures/${f.f}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(" · ")}</div>` : ""}</div>`).join("");
+}
+$("#addLec").onsubmit = async e => {
+  e.preventDefault();
+  const files = [...$("#lFiles").files], video = $("#lVideo").value.trim();
+  if (video && !/^https?:\/\//i.test(video)) return toast("رابط الفيديو يجب أن يبدأ بـ https://");
+  if (files.length && needToken()) return;
+  const big = files.find(f => f.type === "application/pdf" && f.size > 40 * 1048576);
+  if (big) return alert(`الملف «${big.name}» كبير جداً (${fmtSize(big.size)}). الحد 40 م.ب.`);
+  const btn = $("#lBtn"); btn.disabled = true;
+  const up = [];
+  try {
+    for (const [i, f] of files.entries()) {
+      btn.textContent = `جارِ رفع الملف ${i + 1} من ${files.length}…`;
+      const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+      const bytes = pdf ? new Uint8Array(await f.arrayBuffer()) : await shrink(f);
+      const name = GB.newKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 20) + (pdf ? ".pdf" : ".jpg");
+      await ghPut("lectures/" + name, bytes, "رفع ملف محاضرة", true);
+      up.push({ f: name, name: f.name.replace(/\.[^.]+$/, "") + (pdf ? ".pdf" : ".jpg"), type: pdf ? "pdf" : "img", size: bytes.length });
+    }
+    D.lectures.push({ id: uid(), title: $("#lTitle").value.trim(), stage: $("#lStage").value, date: $("#lDate").value, body: $("#lBody").value.trim(), video, files: up });
+    ["#lTitle", "#lBody", "#lVideo", "#lFiles"].forEach(x => $(x).value = "");
+    changed(); render(); toast("تمت إضافة المحاضرة ✓ اضغط «نشر التحديثات» لتظهر في الموقع");
+  } catch (x) {
+    dropFiles("lectures/", up);
+    alert("تعذّر رفع الملفات: " + (x.message || x));
+  }
+  btn.disabled = false; btn.textContent = "+ إضافة محاضرة";
+};
+
 function rEvents() {
   $("#eDate").value ||= today();
   $("#evList").innerHTML = !D.events.length ? `<div class="card empty">لا توجد فعاليات بعد.</div>` :
@@ -603,6 +788,7 @@ $("#delGroup").onclick = () => {
   const g = grp();
   if (D.groups.length === 1) return toast("لا يمكن حذف الشعبة الوحيدة");
   if (confirm(`حذف شعبة «${g.name}» بكل طلابها ودرجاتها؟`)) {
+    dropPages(g.students.flatMap(s => Object.values(s.papers || {}).flat()));
     D.groups = D.groups.filter(x => x !== g);
     D.quizzes.forEach(q => q.groups = q.groups.filter(id => id !== g.id));
     G = D.groups[0].id; changed(); render();
@@ -616,23 +802,26 @@ function importGroups(data) {
   const clean = n => String(n || "").replace(/\s+/g, " ").trim();
   // احذف الشعبة الافتراضية الفارغة التي أُنشئت تلقائياً
   const blank = D.groups.length === 1 && !D.groups[0].students.length && !D.groups[0].tests.length ? D.groups[0] : null;
-  let newGroups = 0, added = 0, skipped = 0, firstId = null;
+  let newGroups = 0, added = 0, skipped = 0, graded = 0, firstId = null;
   for (const ig of data.groups) {
     const school = clean(ig.school), stage = clean(ig.stage), section = clean(ig.section);
     let g = D.groups.find(x => x !== blank && x.school === school && x.stage === stage && (x.section || "") === section);
     if (!g) { g = newGroup(school, stage, section); D.groups.push(g); newGroups++; }
     firstId ??= g.id;
-    const have = new Set(g.students.map(s => clean(s.name)));
+    // كل طالب إما اسم فقط، أو { name, marks } لإضافة درجاته (تُحدَّث درجات الطالب الموجود مسبقاً بنفس الاسم)
     for (const raw of ig.students || []) {
-      const name = clean(raw); if (!name) continue;
-      if (have.has(name)) { skipped++; continue; }
-      have.add(name); added++;
-      g.students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
+      const name = clean(typeof raw === "string" ? raw : raw.name); if (!name) continue;
+      const marks = typeof raw === "object" && raw.marks ? raw.marks : {};
+      let s = g.students.find(x => clean(x.name) === name);
+      if (s) skipped++;
+      else { added++; s = { id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null }; g.students.push(s); }
+      const ks = Object.keys(marks).filter(k => GB.num(marks[k]) !== null);
+      ks.forEach(k => (s.marks ??= {})[k] = GB.num(marks[k])); if (ks.length) graded++;
     }
   }
   if (blank && D.groups.length > 1) D.groups = D.groups.filter(x => x !== blank);
-  G = firstId || G; tab = "names"; changed(); render();
-  return `شعب جديدة: ${newGroups}\nطلاب أُضيفوا: ${added}` + (skipped ? `\nأسماء موجودة مسبقاً تُركت: ${skipped}` : "") + `\n\nلا تنسَ الضغط على «نشر التحديثات».`;
+  G = firstId || G; tab = graded ? "grades" : "names"; changed(); render();
+  return `شعب جديدة: ${newGroups}\nطلاب أُضيفوا: ${added}` + (skipped ? `\nأسماء موجودة مسبقاً: ${skipped}` : "") + (graded ? `\nطلاب سُجّلت درجاتهم: ${graded}` : "") + `\n\nلا تنسَ الضغط على «نشر التحديثات».`;
 }
 $("#importFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -654,7 +843,7 @@ $("#seedForm").onsubmit = async e => {
   try { data = await GB.openAdmin(GB.normCode($("#seedCode").value), SEED); } catch { return toast("رمز التجهيز غير صحيح"); }
   const msg = importGroups(data);
   (D.seeds ??= []).push(SEED.id); changed(); checkSeed();
-  alert("تمت إضافة الطلاب ✓\n" + msg);
+  alert("تمت الإضافة ✓\n" + msg);
 };
 $("#bulkBtn").onclick = () => { $("#bulkTxt").value = ""; $("#bulk").showModal(); };
 $("#bulk").onclose = () => { if ($("#bulk").returnValue === "ok") { $("#bulkTxt").value.split(/\n/).forEach(addStudentName); changed(); render(); } };
@@ -663,6 +852,11 @@ $("#addTest").onsubmit = e => {
   e.preventDefault();
   grp().tests.push({ id: uid(), title: $("#tTitle").value.trim(), date: $("#tDate").value, max: Number($("#tMax").value) || 10 });
   $("#tTitle").value = ""; changed(); render();
+};
+$("#addPaper").onsubmit = e => {
+  e.preventDefault();
+  grp().papers.push({ id: uid(), type: $("#pType").value, title: $("#pTitle").value.trim(), date: $("#pDate").value });
+  $("#pTitle").value = ""; changed(); render();
 };
 $("#absDate").onchange = () => render();
 $("#addAct").onsubmit = e => {
@@ -708,10 +902,14 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const d = e.target.dataset; if (!d || !D) return; const g = grp();
-  if (d.del) { const s = stu(d.del); if (confirm(`حذف الطالب «${s.name}» وكل بياناته؟`)) { g.students = g.students.filter(x => x !== s); changed(); render(); } }
+  if (d.del) { const s = stu(d.del); if (confirm(`حذف الطالب «${s.name}» وكل بياناته؟`)) { dropPages(Object.values(s.papers || {}).flat()); g.students = g.students.filter(x => x !== s); changed(); render(); } }
+  if (d.pup) { const [sid, pid] = d.pup.split(":"); pickPaper(stu(sid), g.papers.find(p => p.id === pid)); }
+  if (d.pview) { const [sid, pid] = d.pview.split(":"); openPaper(stu(sid), g.papers.find(p => p.id === pid)); }
+  if (d.pdel) { const p = g.papers.find(p => p.id === d.pdel); if (confirm(`حذف امتحان «${p.title}» وكل أوراقه المرفوعة؟`)) { g.students.forEach(s => { dropPages(s.papers?.[p.id] || []); delete s.papers?.[p.id]; }); g.papers = g.papers.filter(x => x !== p); changed(); render(); } }
   if (d.regen) { const s = stu(d.regen); if (confirm(`إنشاء رمز جديد للطالب «${s.name}»؟ الرمز القديم سيتوقف بعد النشر.`)) { s.code = GB.newCode(allCodes()); changed(); render(); } }
   if (d.deltest) { const t = g.tests.find(t => t.id === d.deltest); if (confirm(`حذف اختبار «${t.title}» وكل درجاته؟`)) { g.tests = g.tests.filter(x => x !== t); g.students.forEach(s => delete s.scores[t.id]); changed(); render(); } }
   if (d.actdel) { const [sid, aid] = d.actdel.split(":"), s = stu(sid); s.activities = s.activities.filter(a => a.id !== aid); changed(); render(); }
+  if (d.lecdel) { const l = D.lectures.find(x => x.id === d.lecdel); if (confirm(`حذف المحاضرة «${l.title}» وملفاتها؟`)) { dropFiles("lectures/", l.files); D.lectures = D.lectures.filter(x => x !== l); changed(); render(); } }
   if (d.evdel) { if (confirm("حذف هذه الفعالية؟")) { D.events = D.events.filter(x => x.id !== d.evdel); changed(); render(); } }
   if (d.qdel) { const q = D.quizzes.find(q => q.id === d.qdel); if (confirm(`حذف الاختبار «${q.title}» ونتائجه؟`)) { D.quizzes = D.quizzes.filter(x => x !== q); D.groups.forEach(gg => gg.students.forEach(s => delete s.quiz[q.id])); changed(); render(); } }
   if (d.qtoggle) { const q = D.quizzes.find(q => q.id === d.qtoggle); q.open = q.open === false; changed(); render(); }
@@ -772,11 +970,19 @@ $("#quizForm").addEventListener("submit", e => {
 });
 
 // ---------- طباعة وتصدير ----------
-$("#printBtn").onclick = () => {
-  const g = grp(), url = location.href.replace(/admin\.html.*$/, "");
-  $("#printArea").innerHTML = g.students.map(s => `<div class="slip"><b>${esc(s.name)}</b><br>${esc(g.name)}<br>
-    رمزك السري: <span class="code">${GB.fmtCode(s.code)}</span><br><small dir="ltr">${esc(url)}</small></div>`).join("");
+function printSlips(groups) {
+  const url = location.href.replace(/admin\.html.*$/, "");
+  $("#printArea").innerHTML = groups.flatMap(g => g.students.map(s => `<div class="slip"><b>${esc(s.name)}</b><br>${esc(g.name)}<br>
+    رمزك السري: <span class="code">${GB.fmtCode(s.code)}</span><br><small dir="ltr">${esc(url)}</small></div>`)).join("");
   window.print();
+}
+$("#printBtn").onclick = () => printSlips([grp()]);
+$("#printAllBtn").onclick = () => printSlips(D.groups);
+$("#codesCsvBtn").onclick = () => {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = D.groups.flatMap(g => g.students.map(s => [g.school, g.stage, g.section, s.name, GB.fmtCode(s.code)]));
+  download("رموز جميع الطلاب.csv", "\ufeff" + [["المدرسة", "المرحلة", "الشعبة", "اسم الطالب", "الرمز السري"], ...rows].map(r => r.map(q).join(",")).join("\r\n"), "text/csv");
+  toast(`تم تنزيل ${rows.length} رمز`);
 };
 $("#csvBtn").onclick = () => {
   const g = grp(), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
