@@ -162,6 +162,7 @@ dialog form{display:grid;gap:12px}
       <button role="tab" data-t="abs">الغيابات</button>
       <button role="tab" data-t="act">النشاطات</button>
       <button role="tab" data-t="beh">السلوك</button>
+      <button role="tab" data-t="lectures">المحاضرات</button>
       <button role="tab" data-t="events">الفعاليات</button>
     </div>
 
@@ -241,6 +242,24 @@ dialog form{display:grid;gap:12px}
       <div class="tbl" id="behTbl"></div>
     </section>
 
+    <section data-p="lectures">
+      <form class="card mb" id="addLec" style="display:grid;gap:10px">
+        <div class="row">
+          <label style="flex:1 1 220px">عنوان المحاضرة<input id="lTitle" required placeholder="مثلاً: المحاضرة 3 - الانقسام الخلوي"></label>
+          <label>المرحلة<select id="lStage"></select></label>
+          <label>التاريخ<input type="date" id="lDate"></label>
+        </div>
+        <label>الشرح / ملاحظات (اختياري)<textarea id="lBody" rows="3" placeholder="اكتب الشرح أو ملخص المحاضرة"></textarea></label>
+        <div class="row">
+          <label style="flex:1 1 260px">رابط فيديو (اختياري)<input id="lVideo" type="url" dir="ltr" placeholder="https://youtube.com/..."></label>
+          <label style="flex:1 1 260px">ملفات PDF أو صور (اختياري)<input id="lFiles" type="file" accept="application/pdf,image/*" multiple></label>
+        </div>
+        <div><button class="btn" id="lBtn">+ إضافة محاضرة</button></div>
+      </form>
+      <p class="muted">المحاضرات عامة: تظهر لكل زوّار الموقع في قسم «المحاضرات» مرتّبة حسب المرحلة. رفع الملفات يحتاج <b>مفتاح النشر</b>، وبعد الإضافة اضغط <b>نشر التحديثات</b>.</p>
+      <div class="ev" id="lecList"></div>
+    </section>
+
     <section data-p="events">
       <form class="card mb" id="addEvent" style="display:grid;gap:10px">
         <div class="row">
@@ -267,7 +286,7 @@ dialog form{display:grid;gap:12px}
     <button class="btn gh" type="button" id="noTokShare">إرسال ملفات النشر (بديل)</button>
     <button class="btn gh" type="button" id="noTokClose">إلغاء</button>
   </div>
-  <p class="muted" style="font-size:13px;margin-top:12px">«إرسال الملفات» يرسل 4 ملفات مشفّرة تقدر تدزها حتى تُرفع للموقع. ما تنفتح ولا تنقرأ، وهذا طبيعي.</p>
+  <p class="muted" style="font-size:13px;margin-top:12px">«إرسال الملفات» يرسل ملفات النشر تقدر تدزها حتى تُرفع للموقع. ما تنفتح ولا تنقرأ، وهذا طبيعي.</p>
 </dialog>
 <dialog id="settings">
   <form method="dialog">
@@ -340,7 +359,7 @@ dialog form{display:grid;gap:12px}
 <div id="printArea"></div>
 <div id="toast" role="status"></div>
 
-<script src="gb.js?v=4"></script>
+<script src="gb.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -352,6 +371,7 @@ const SCHOOLS = ["ثانوية إيليا الأهلية", "ثانوية بوا�
 const STAGES = ["الأول المتوسط", "الثاني المتوسط", "الثالث المتوسط", "الرابع الإعدادي", "الخامس الإعدادي", "السادس الإعدادي"];
 $("#gSchool").innerHTML = SCHOOLS.map(x => `<option>${x}</option>`).join("");
 $("#gStage").innerHTML = STAGES.map(x => `<option>${x}</option>`).join("");
+$("#lStage").innerHTML = `<option value="">جميع المراحل</option>` + STAGES.map(x => `<option>${x}</option>`).join("");
 $("#eSchool").innerHTML = `<option value="">جميع المدارس</option>` + SCHOOLS.map(x => `<option>${x}</option>`).join("");
 
 const LS_DATA = "gb_admin_enc", LS_CFG = "gb_cfg";
@@ -396,10 +416,11 @@ async function ghDel(p, msg) {
   await fetch(ghBase(p), { method: "DELETE", headers: ghHead(), body: JSON.stringify({ message: msg, sha: (await g.json()).sha, branch: cfg.branch }) });
 }
 // يحذف صور الأوراق من الموقع (بلا انتظار). الملفات مشفّرة، فلو فشل الحذف لا يُكشف شيء.
-function dropPages(pages) {
-  if (!cfg.token || !pages.length) return;
-  (async () => { for (const x of pages) try { await ghDel("papers/" + x.f, "حذف ورقة امتحان"); } catch (e) { console.warn(e); } })();
+function dropFiles(dir, list) {
+  if (!cfg.token || !list.length) return;
+  (async () => { for (const x of list) try { await ghDel(dir + x.f, "حذف ملف"); } catch (e) { console.warn(e); } })();
 }
+const dropPages = pages => dropFiles("papers/", pages);
 
 // ---------- تحميل ----------
 async function loadRemoteAdmin() {
@@ -421,7 +442,7 @@ let remoteFile = null, localFile = JSON.parse(localStorage.getItem(LS_DATA) || "
 })();
 
 function migrate() {
-  D.quizzes ??= []; D.events ??= [];
+  D.quizzes ??= []; D.events ??= []; D.lectures ??= [];
   for (const g of D.groups) {
     g.key ??= GB.newKey(); g.tests ??= []; g.papers ??= [];
     for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; s.papers ??= {}; }
@@ -436,7 +457,7 @@ $("#lockForm").onsubmit = async e => {
     if (!remoteFile && !localFile) {
       if (pw.length < 6) throw "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
       if (pw !== $("#pw2").value) throw "كلمتا المرور غير متطابقتين.";
-      D = { groups: [], quizzes: [], events: [], updated: new Date().toISOString() }; dirty = true;
+      D = { groups: [], quizzes: [], events: [], lectures: [], updated: new Date().toISOString() }; dirty = true;
     } else {
       let loc = null, rem = null;
       if (localFile) try { loc = await GB.openAdmin(pw, localFile); } catch {}
@@ -497,6 +518,7 @@ $("#publishBtn").onclick = async () => {
       ["students.json", JSON.stringify(await GB.buildStudents(D)), "تحديث درجات الطلاب"],
       ["quizzes.json", JSON.stringify(await GB.buildQuizzes(D)), "تحديث الاختبارات الإلكترونية"],
       ["events.json", JSON.stringify(GB.buildEvents(D)), "تحديث الفعاليات"],
+      ["lectures.json", JSON.stringify(GB.buildLectures(D)), "تحديث المحاضرات"],
       ["admin.enc", JSON.stringify(await GB.sealAdmin(PW, D)), "تحديث نسخة الأستاذ"]
     ];
     if (cfg.token) {
@@ -529,11 +551,11 @@ const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة
 // ---------- العرض ----------
 function render() {
   $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
-  $("#groupBar").classList.toggle("hidden", tab === "events");
+  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
   status();
-  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, events: rEvents })[tab]();
+  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents })[tab]();
 }
 
 function rNames() {
@@ -694,6 +716,44 @@ function rBeh() {
       <td><input class="wide" data-behn="${s.id}" value="${esc(s.behavior?.note || "")}" placeholder="اختياري" aria-label="ملاحظة"></td></tr>`).join("") + `</tbody></table>`;
 }
 
+const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " م.ب" : Math.max(1, Math.round(n / 1024)) + " ك.ب";
+function rLectures() {
+  $("#lDate").value ||= today();
+  $("#lecList").innerHTML = !D.lectures.length ? `<div class="card empty">لا توجد محاضرات بعد.</div>` :
+    D.lectures.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(l => `<div class="card">
+      <div class="row"><b>${esc(l.title)}</b><button class="x" data-lecdel="${l.id}">حذف</button></div>
+      <div class="muted">${l.date || ""} · ${esc(l.stage || "جميع المراحل")}${l.video ? " · فيديو" : ""}${l.files.length ? ` · ${l.files.length} ملف` : ""}</div>
+      ${l.body ? `<div style="white-space:pre-line">${esc(l.body)}</div>` : ""}
+      ${l.files.length ? `<div class="muted">${l.files.map(f => `<a href="data/lectures/${f.f}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(" · ")}</div>` : ""}</div>`).join("");
+}
+$("#addLec").onsubmit = async e => {
+  e.preventDefault();
+  const files = [...$("#lFiles").files], video = $("#lVideo").value.trim();
+  if (video && !/^https?:\/\//i.test(video)) return toast("رابط الفيديو يجب أن يبدأ بـ https://");
+  if (files.length && needToken()) return;
+  const big = files.find(f => f.type === "application/pdf" && f.size > 40 * 1048576);
+  if (big) return alert(`الملف «${big.name}» كبير جداً (${fmtSize(big.size)}). الحد 40 م.ب.`);
+  const btn = $("#lBtn"); btn.disabled = true;
+  const up = [];
+  try {
+    for (const [i, f] of files.entries()) {
+      btn.textContent = `جارِ رفع الملف ${i + 1} من ${files.length}…`;
+      const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+      const bytes = pdf ? new Uint8Array(await f.arrayBuffer()) : await shrink(f);
+      const name = GB.newKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 20) + (pdf ? ".pdf" : ".jpg");
+      await ghPut("lectures/" + name, bytes, "رفع ملف محاضرة", true);
+      up.push({ f: name, name: f.name.replace(/\.[^.]+$/, "") + (pdf ? ".pdf" : ".jpg"), type: pdf ? "pdf" : "img", size: bytes.length });
+    }
+    D.lectures.push({ id: uid(), title: $("#lTitle").value.trim(), stage: $("#lStage").value, date: $("#lDate").value, body: $("#lBody").value.trim(), video, files: up });
+    ["#lTitle", "#lBody", "#lVideo", "#lFiles"].forEach(x => $(x).value = "");
+    changed(); render(); toast("تمت إضافة المحاضرة ✓ اضغط «نشر التحديثات» لتظهر في الموقع");
+  } catch (x) {
+    dropFiles("lectures/", up);
+    alert("تعذّر رفع الملفات: " + (x.message || x));
+  }
+  btn.disabled = false; btn.textContent = "+ إضافة محاضرة";
+};
+
 function rEvents() {
   $("#eDate").value ||= today();
   $("#evList").innerHTML = !D.events.length ? `<div class="card empty">لا توجد فعاليات بعد.</div>` :
@@ -844,6 +904,7 @@ document.addEventListener("click", e => {
   if (d.regen) { const s = stu(d.regen); if (confirm(`إنشاء رمز جديد للطالب «${s.name}»؟ الرمز القديم سيتوقف بعد النشر.`)) { s.code = GB.newCode(allCodes()); changed(); render(); } }
   if (d.deltest) { const t = g.tests.find(t => t.id === d.deltest); if (confirm(`حذف اختبار «${t.title}» وكل درجاته؟`)) { g.tests = g.tests.filter(x => x !== t); g.students.forEach(s => delete s.scores[t.id]); changed(); render(); } }
   if (d.actdel) { const [sid, aid] = d.actdel.split(":"), s = stu(sid); s.activities = s.activities.filter(a => a.id !== aid); changed(); render(); }
+  if (d.lecdel) { const l = D.lectures.find(x => x.id === d.lecdel); if (confirm(`حذف المحاضرة «${l.title}» وملفاتها؟`)) { dropFiles("lectures/", l.files); D.lectures = D.lectures.filter(x => x !== l); changed(); render(); } }
   if (d.evdel) { if (confirm("حذف هذه الفعالية؟")) { D.events = D.events.filter(x => x.id !== d.evdel); changed(); render(); } }
   if (d.qdel) { const q = D.quizzes.find(q => q.id === d.qdel); if (confirm(`حذف الاختبار «${q.title}» ونتائجه؟`)) { D.quizzes = D.quizzes.filter(x => x !== q); D.groups.forEach(gg => gg.students.forEach(s => delete s.quiz[q.id])); changed(); render(); } }
   if (d.qtoggle) { const q = D.quizzes.find(q => q.id === d.qtoggle); q.open = q.open === false; changed(); render(); }

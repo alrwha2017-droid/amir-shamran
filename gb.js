@@ -2,6 +2,7 @@
 // data/students.json : سجل مشفّر لكل طالب، لا يُفتح إلا برمز الطالب.
 // data/quizzes.json  : الاختبارات الإلكترونية، مشفّرة لكل شعبة بمفتاح لا يملكه إلا طلابها.
 // data/events.json   : الفعاليات (عامة).
+// data/lectures.json : المحاضرات (عامة)، وملفاتها في data/lectures/.
 // data/admin.enc     : نسخة كاملة مشفّرة بكلمة مرور الأستاذ.
 // data/papers/*.bin  : صور أوراق الامتحانات، كل صورة مشفّرة بمفتاح خاص لا يوجد إلا في سجل الطالب المشفّر.
 const GB = (() => {
@@ -133,6 +134,12 @@ const GB = (() => {
   // ---------- الفعاليات ----------
   const buildEvents = data => ({ v: 1, events: (data.events || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
 
-  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, newKey, encBytes, decBytes, PAPER_TYPES,
+  // ---------- المحاضرات (عامة) ----------
+  const buildLectures = data => ({ v: 1, lectures: (data.lectures || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .map(({ id, title, stage, date, body, video, files }) => ({ id, title, stage, date, body, video, files })) });
+  // معرّف فيديو يوتيوب من أي شكل رابط
+  const ytId = u => (String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || null;
+
+  return { sealAdmin, openAdmin, buildStudents, findStudent, buildQuizzes, openQuizzes, buildEvents, buildLectures, ytId, newKey, encBytes, decBytes, PAPER_TYPES,
     newCode, normCode, fmtCode, terms, COLS, dailyAvg, pct, num, r1, avg, BEHAVIOR };
 })();
