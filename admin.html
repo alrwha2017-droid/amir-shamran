@@ -132,6 +132,8 @@ dialog form{display:grid;gap:12px}
       <button class="btn gh sm" id="addGroup">+ شعبة جديدة</button>
       <button class="btn gh sm" id="renGroup">تعديل الشعبة</button>
       <button class="btn red sm" id="delGroup">حذف الشعبة</button>
+      <button class="btn sm" id="importBtn">استيراد الطلاب من ملف</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
 
     <div class="tabs" role="tablist">
@@ -562,6 +564,34 @@ $("#delGroup").onclick = () => {
 };
 
 $("#addStudent").onsubmit = e => { e.preventDefault(); addStudentName($("#stName").value); $("#stName").value = ""; changed(); render(); $("#stName").focus(); };
+// ---------- استيراد الشعب والطلاب من ملف ----------
+$("#importBtn").onclick = () => $("#importFile").click();
+$("#importFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { return alert("الملف غير صالح."); }
+  if (data.type !== "amir-shamran-students" || !Array.isArray(data.groups)) return alert("هذا ليس ملف استيراد طلاب.");
+  const clean = n => String(n || "").replace(/\s+/g, " ").trim();
+  // احذف الشعبة الافتراضية الفارغة التي أُنشئت تلقائياً
+  const blank = D.groups.length === 1 && !D.groups[0].students.length && !D.groups[0].tests.length ? D.groups[0] : null;
+  let newGroups = 0, added = 0, skipped = 0, firstId = null;
+  for (const ig of data.groups) {
+    const school = clean(ig.school), stage = clean(ig.stage), section = clean(ig.section);
+    let g = D.groups.find(x => x !== blank && x.school === school && x.stage === stage && (x.section || "") === section);
+    if (!g) { g = newGroup(school, stage, section); D.groups.push(g); newGroups++; }
+    firstId ??= g.id;
+    const have = new Set(g.students.map(s => clean(s.name)));
+    for (const raw of ig.students || []) {
+      const name = clean(raw); if (!name) continue;
+      if (have.has(name)) { skipped++; continue; }
+      have.add(name); added++;
+      g.students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
+    }
+  }
+  if (blank && D.groups.length > 1) D.groups = D.groups.filter(x => x !== blank);
+  G = firstId || G; tab = "names"; changed(); render();
+  alert(`تم الاستيراد ✓\nشعب جديدة: ${newGroups}\nطلاب أُضيفوا: ${added}` + (skipped ? `\nأسماء موجودة مسبقاً تُركت: ${skipped}` : "") + `\n\nلا تنسَ الضغط على «نشر التحديثات».`);
+};
 $("#bulkBtn").onclick = () => { $("#bulkTxt").value = ""; $("#bulk").showModal(); };
 $("#bulk").onclose = () => { if ($("#bulk").returnValue === "ok") { $("#bulkTxt").value.split(/\n/).forEach(addStudentName); changed(); render(); } };
 
