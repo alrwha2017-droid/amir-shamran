@@ -644,7 +644,10 @@ function render() {
 
 // ---------- سجل الدخول ----------
 const GS_CODE = `// سجل دخول طلاب موقع الأستاذ أمير شمران
-function sh_() { const ss = SpreadsheetApp.getActive(); let s = ss.getSheetByName("log");
+function sh_() { let ss = SpreadsheetApp.getActive();
+  if (!ss) { const P = PropertiesService.getScriptProperties(), id = P.getProperty("sheet");
+    ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create("سجل دخول الطلاب"); if (!id) P.setProperty("sheet", ss.getId()); }
+  let s = ss.getSheetByName("log");
   if (!s) { s = ss.insertSheet("log"); s.appendRow(["time", "group", "student", "device"]); } return s; }
 const clean_ = v => String(v || "").replace(/[^\\w-]/g, "").slice(0, 40);
 function doPost(e) {
