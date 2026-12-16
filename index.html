@@ -113,6 +113,7 @@ section{padding:64px 0}
 .lk{display:flex;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px}
 .lk input{flex:1 1 220px;font:700 22px ui-monospace,Menlo,monospace;letter-spacing:3px;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .lk input:focus{border-color:var(--g)}
+.lk input#sname{flex:1 1 100%;box-sizing:border-box;min-width:0;width:100%;font-family:inherit;font-size:19px;font-weight:500;letter-spacing:0;text-align:right;direction:rtl}
 .msg{min-height:1.6em;color:#b4412f;font-weight:700;margin:10px 0}
 #result{display:grid;gap:18px}
 .who{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -306,8 +307,10 @@ footer a{color:#fff}
   <section id="student">
     <div class="wrap gwrap">
       <h2>بوابة الطالب</h2>
-      <p class="lead">أدخل رمزك السري الذي أعطاك إياه الأستاذ لترى درجاتك وغياباتك وسلوكك ونشاطاتك وأوراق امتحاناتك، وتحلّ الاختبارات الإلكترونية.</p>
+      <p class="lead">أدخل <b>اسمك الثلاثي</b> و<b>رمزك السري</b> الذي أعطاك إياه الأستاذ لترى درجاتك وغياباتك وسلوكك ونشاطاتك وأوراق امتحاناتك، وتحلّ الاختبارات الإلكترونية.</p>
       <form id="lookup" class="lk">
+        <label for="sname" class="vh">الاسم الثلاثي</label>
+        <input id="sname" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="اسمك الثلاثي" required>
         <label for="code" class="vh">الرمز السري</label>
         <input id="code" dir="ltr" lang="en" autocorrect="off" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" required>
         <button class="btn">دخول</button>
@@ -467,6 +470,16 @@ getJSON("data/lectures.json").then(f => { LECS = f.lectures || []; renderLecture
 
 // ---------- بوابة الطالب ----------
 let FILE = null, ST = null, CODE = null;
+// مطابقة الاسم الثلاثي مع الاسم المسجّل (تتسامح مع الهمزات والتاء المربوطة والمسافات)
+const normName = t => String(t || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^\u0621-\u064A\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+function nameOk(typed, real) {
+  const a = normName(typed), b = normName(real);
+  if (!a.length || !b.length) return false;
+  const A = a.join(""), B = b.join("");
+  // لازم يكتب على الأقل ثلاثة أجزاء (أو الاسم كاملاً إذا كان أقصر)، ويطابق بداية الاسم المسجّل
+  const need = b.slice(0, Math.min(3, b.length)).join("");
+  return B.startsWith(A) && A.length >= need.length;
+}
 const DEV = "gb_dev";
 const devGet = () => { try { return localStorage.getItem(DEV) || ""; } catch { return ""; } };
 const devSet = h => { try { localStorage.setItem(DEV, h); } catch {} };
@@ -484,14 +497,14 @@ $("lookup").addEventListener("submit", async e => {
   try {
     FILE ||= await getJSON("data/students.json");
     const st = await GB.findStudent(FILE, code);
-    if (!st) { msg.textContent = "الرمز غير صحيح. تأكد منه أو راجع الأستاذ."; return; }
+    if (!st || !nameOk($("sname").value, st.name)) { msg.textContent = "الاسم أو الرمز غير صحيح. اكتب اسمك الثلاثي كما هو مسجّل، وتأكد من الرمز."; return; }
     // ربط الجهاز بطالب واحد: أول طالب يُفتح على هذا الجهاز يصبح طالبه الوحيد.
     // الربط بهوية الطالب لا برمزه، فلو غيّر الأستاذ رمز الطالب نفسه يبقى جهازه يعمل.
     const who = await devHash(st), bound = devGet();
     if (bound && bound !== who) { msg.textContent = "هذا الجهاز مربوط بطالب آخر، فلا يمكن فتح رمز ثانٍ عليه. كل طالب يدخل من جهازه فقط. إذا تحتاج تغيير، راجع الأستاذ."; return; }
     devSet(who);
     msg.textContent = ""; ST = st; CODE = code; show();
-    try { sessionStorage.setItem("gb_code", code); } catch {}
+    try { sessionStorage.setItem("gb_code", code); sessionStorage.setItem("gb_name", $("sname").value); } catch {}
   } catch (x) { msg.textContent = x.message === "nofile" ? "لم تُنشر الدرجات بعد." : "تعذّر تحميل البيانات، حاول مرة أخرى."; }
 });
 
@@ -633,8 +646,8 @@ function sendResult(q, score) {
 $("qvClose").onclick = () => { $("quizView").classList.add("hidden"); document.body.style.overflow = ""; };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("quizView").classList.contains("hidden")) $("qvClose").click(); });
 
-$("logout").onclick = () => { $("result").classList.add("hidden"); $("code").value = ""; ST = CODE = null; try { sessionStorage.removeItem("gb_code"); } catch {} };
-try { const c = sessionStorage.getItem("gb_code"); if (c) { $("code").value = GB.fmtCode(c); $("lookup").requestSubmit(); } } catch {}
+$("logout").onclick = () => { $("result").classList.add("hidden"); $("code").value = ""; $("sname").value = ""; try { sessionStorage.removeItem("gb_name"); } catch {} ST = CODE = null; try { sessionStorage.removeItem("gb_code"); } catch {} };
+try { const c = sessionStorage.getItem("gb_code"), n = sessionStorage.getItem("gb_name"); if (c && n) { $("sname").value = n; $("code").value = GB.fmtCode(c); $("lookup").requestSubmit(); } } catch {}
 </script>
 </body>
 </html>
