@@ -172,6 +172,8 @@ dialog form{display:grid;gap:12px}
         <button class="btn">+ إضافة طالب</button>
         <button class="btn gh" type="button" id="bulkBtn">إضافة عدة أسماء</button>
         <button class="btn gh" type="button" id="printBtn">طباعة الرموز</button>
+        <button class="btn gh" type="button" id="printAllBtn">طباعة رموز كل الشعب</button>
+        <button class="btn gh" type="button" id="codesCsvBtn">تنزيل كل الرموز (إكسل)</button>
       </form>
       <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه وأوراق امتحاناته فقط. أعطِ كل طالب رمزه.</p>
       <div class="tbl" id="namesTbl"></div>
@@ -968,11 +970,19 @@ $("#quizForm").addEventListener("submit", e => {
 });
 
 // ---------- طباعة وتصدير ----------
-$("#printBtn").onclick = () => {
-  const g = grp(), url = location.href.replace(/admin\.html.*$/, "");
-  $("#printArea").innerHTML = g.students.map(s => `<div class="slip"><b>${esc(s.name)}</b><br>${esc(g.name)}<br>
-    رمزك السري: <span class="code">${GB.fmtCode(s.code)}</span><br><small dir="ltr">${esc(url)}</small></div>`).join("");
+function printSlips(groups) {
+  const url = location.href.replace(/admin\.html.*$/, "");
+  $("#printArea").innerHTML = groups.flatMap(g => g.students.map(s => `<div class="slip"><b>${esc(s.name)}</b><br>${esc(g.name)}<br>
+    رمزك السري: <span class="code">${GB.fmtCode(s.code)}</span><br><small dir="ltr">${esc(url)}</small></div>`)).join("");
   window.print();
+}
+$("#printBtn").onclick = () => printSlips([grp()]);
+$("#printAllBtn").onclick = () => printSlips(D.groups);
+$("#codesCsvBtn").onclick = () => {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = D.groups.flatMap(g => g.students.map(s => [g.school, g.stage, g.section, s.name, GB.fmtCode(s.code)]));
+  download("رموز جميع الطلاب.csv", "\ufeff" + [["المدرسة", "المرحلة", "الشعبة", "اسم الطالب", "الرمز السري"], ...rows].map(r => r.map(q).join(",")).join("\r\n"), "text/csv");
+  toast(`تم تنزيل ${rows.length} رمز`);
 };
 $("#csvBtn").onclick = () => {
   const g = grp(), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
