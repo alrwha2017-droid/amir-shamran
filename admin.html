@@ -239,6 +239,16 @@ dialog form{display:grid;gap:12px}
   </div>
 </div>
 
+<dialog id="noTok">
+  <h3>النشر يحتاج مفتاح النشر</h3>
+  <p class="muted" style="margin:8px 0 16px">حتى تنشر الدرجات على الموقع مباشرة، اضبط <b>مفتاح النشر</b> مرة وحدة فقط على هذا الجهاز.</p>
+  <div style="display:grid;gap:10px">
+    <button class="btn" type="button" id="noTokSetup">ضبط مفتاح النشر</button>
+    <button class="btn gh" type="button" id="noTokShare">إرسال ملفات النشر (بديل)</button>
+    <button class="btn gh" type="button" id="noTokClose">إلغاء</button>
+  </div>
+  <p class="muted" style="font-size:13px;margin-top:12px">«إرسال الملفات» يرسل 4 ملفات مشفّرة تقدر تدزها حتى تُرفع للموقع. ما تنفتح ولا تنقرأ، وهذا طبيعي.</p>
+</dialog>
 <dialog id="settings">
   <form method="dialog">
     <h3>إعدادات النشر (GitHub)</h3>
@@ -302,7 +312,7 @@ dialog form{display:grid;gap:12px}
 <div id="printArea"></div>
 <div id="toast" role="status"></div>
 
-<script src="gb.js?v=2"></script>
+<script src="gb.js?v=3"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -411,6 +421,18 @@ $("#syncForm").onsubmit = async e => {
 };
 
 // ---------- حفظ ونشر ----------
+let PENDING = null;
+$("#noTokClose").onclick = () => $("#noTok").close();
+$("#noTokSetup").onclick = () => { $("#noTok").close(); $("#settingsBtn").click(); };
+$("#noTokShare").onclick = async () => {
+  $("#noTok").close(); if (!PENDING) return;
+  const fl = PENDING.map(([n, t]) => new File([t], n, { type: "application/octet-stream" }));
+  try {
+    if (navigator.canShare && navigator.canShare({ files: fl })) { await navigator.share({ files: fl, title: "ملفات نشر موقع الأستاذ أمير شمران" }); return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  for (const [n, t] of PENDING) download(n, t);
+  toast("تم تنزيل الملفات. أرسلها حتى تُرفع للموقع");
+};
 let saveT;
 async function saveLocal() { localStorage.setItem(LS_DATA, JSON.stringify(await GB.sealAdmin(PW, D))); }
 function changed() { D.updated = new Date().toISOString(); dirty = true; status(); clearTimeout(saveT); saveT = setTimeout(saveLocal, 400); }
@@ -433,8 +455,7 @@ $("#publishBtn").onclick = async () => {
       for (const [n, t, m] of files) await ghPut(n, t, m);
       dirty = false; status(); toast("تم النشر ✓ تظهر التحديثات في الموقع خلال دقيقة تقريباً");
     } else {
-      for (const [n, t] of files) download(n, t);
-      toast("لم يُضبط مفتاح GitHub: تم تنزيل الملفات. ارفعها إلى مجلد data");
+      PENDING = files; $("#noTok").showModal();
     }
   } catch (e) { alert("فشل النشر: " + e.message); }
   b.disabled = false; b.textContent = "نشر التحديثات";
