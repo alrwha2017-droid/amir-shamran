@@ -141,7 +141,7 @@ dialog form{display:grid;gap:12px}
       <button class="btn sm">إضافة</button>
     </form>
     <div class="card" id="tokBanner" style="margin-top:16px;background:#fff6df;border-color:#f2d58f;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <span style="flex:1">لنشر الدرجات مباشرة من هذه اللوحة، اضبط <b>مفتاح النشر</b> مرة واحدة فقط.</span>
+      <span style="flex:1" id="tokMsg">لنشر الدرجات مباشرة من هذه اللوحة، اضبط <b>مفتاح النشر</b> مرة واحدة فقط.</span>
       <button class="btn sm" type="button" id="tokSetup">ضبط مفتاح النشر</button>
     </div>
     <div class="bar" id="groupBar">
@@ -361,7 +361,7 @@ dialog form{display:grid;gap:12px}
 <div id="printArea"></div>
 <div id="toast" role="status"></div>
 
-<script src="gb.js?v=5"></script>
+<script src="gb.js?v=6"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -380,7 +380,32 @@ const LS_DATA = "gb_admin_enc", LS_CFG = "gb_cfg";
 const cfg = Object.assign({ owner: "alrwha2017-droid", repo: "amir-shamran", branch: "main", dir: "data", token: "" },
   JSON.parse(localStorage.getItem(LS_CFG) || "{}"));
 
-let SYNC = false; const LS_SEEN = "gb_remote_seen";
+let SYNC = false, MERGED = 0;
+// دمج بيانات نسخة أخرى في base: يضيف الشعب والطلاب والدرجات الناقصة ولا يحذف شيئاً.
+// otherWins: عند اختلاف قيمة موجودة في النسختين تُؤخذ قيمة other.
+function mergeData(base, other, otherWins) {
+  let n = 0; const cl = x => JSON.parse(JSON.stringify(x)), nm = x => String(x || "").replace(/\s+/g, " ").trim();
+  const key = g => g.school + "|" + g.stage + "|" + g.section, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  base.groups ??= [];
+  for (const og of other.groups || []) {
+    const bg = base.groups.find(g => g.id === og.id) || base.groups.find(g => key(g) === key(og));
+    if (!bg) { base.groups.push(cl(og)); n += og.students.length || 1; continue; }
+    for (const f of ["tests", "papers"]) for (const it of og[f] || []) if (!(bg[f] ??= []).some(x => x.id === it.id)) { bg[f].push(cl(it)); n++; }
+    for (const os of og.students || []) {
+      const bs = bg.students.find(x => x.id === os.id) || bg.students.find(x => nm(x.name) === nm(os.name));
+      if (!bs) { bg.students.push(cl(os)); n++; continue; }
+      for (const f of ["marks", "scores", "quiz", "papers"]) {
+        bs[f] ??= {};
+        for (const [k, v] of Object.entries(os[f] || {})) if (v != null && (bs[f][k] == null || otherWins) && !same(bs[f][k], v)) { bs[f][k] = cl(v); n++; }
+      }
+      for (const f of ["absences", "activities"]) if ((os[f] || []).length && (!(bs[f] || []).length || otherWins) && !same(bs[f], os[f])) { bs[f] = cl(os[f]); n++; }
+      if (os.behavior != null && (bs.behavior == null || otherWins) && !same(bs.behavior, os.behavior)) { bs.behavior = cl(os.behavior); n++; }
+    }
+  }
+  for (const f of ["quizzes", "events", "lectures"]) for (const it of other[f] || []) if (!(base[f] ??= []).some(x => x.id === it.id)) { base[f].push(cl(it)); n++; }
+  base.seeds = [...new Set([...(base.seeds || []), ...(other.seeds || [])])];
+  return n;
+} const LS_SEEN = "gb_remote_seen";
 let PW = null, D = null, G = null, tab = "names", dirty = false;
 
 // ---------- GitHub ----------
@@ -425,9 +450,13 @@ function dropFiles(dir, list) {
 const dropPages = pages => dropFiles("papers/", pages);
 
 // ---------- تحميل ----------
+let TOKERR = "";
 async function loadRemoteAdmin() {
+  if (cfg.token) {
+    try { const t = await ghGetRaw("admin.enc"); return t ? JSON.parse(t) : null; }
+    catch (e) { TOKERR = e.message; console.warn(e); } // المفتاح لا يعمل: نقرأ نسخة الموقع العامة
+  }
   try {
-    if (cfg.token) { const t = await ghGetRaw("admin.enc"); return t ? JSON.parse(t) : null; }
     const r = await fetch("data/admin.enc?t=" + Date.now(), { cache: "no-store" });
     return r.ok ? await r.json() : null;
   } catch (e) { console.warn(e); return null; }
@@ -465,9 +494,14 @@ $("#lockForm").onsubmit = async e => {
       if (localFile) try { loc = await GB.openAdmin(pw, localFile); } catch {}
       if (remoteFile) try { rem = await GB.openAdmin(pw, remoteFile); } catch {}
       if (!loc && !rem) throw "كلمة المرور غير صحيحة.";
-      D = (loc && (!rem || (loc.updated || "") > (rem.updated || ""))) ? loc : rem;
+      if (loc && rem) {
+        // النسختان تُفتحان: نسخة الموقع أساس، ونضيف لها ما في هذا الجهاز دون حذف شيء
+        const locNewer = (loc.updated || "") > (rem.updated || "");
+        D = rem; MERGED = mergeData(D, loc, locNewer);
+      } else D = loc || rem;
       SYNC = !!(loc && remoteFile && !rem && localStorage.getItem(LS_SEEN) !== remoteFile.salt);
-      dirty = D === loc && (!rem || loc.updated !== rem.updated);
+      dirty = (D === loc && !rem) || MERGED > 0;
+      if (MERGED) D.updated = new Date().toISOString();
     }
     PW = pw; migrate();
     if (!D.groups.length) D.groups.push(newGroup());
@@ -485,7 +519,8 @@ $("#syncSkip").onclick = () => { localStorage.setItem(LS_SEEN, remoteFile.salt);
 $("#syncForm").onsubmit = async e => {
   e.preventDefault();
   let rem; try { rem = await GB.openAdmin($("#syncPw").value, remoteFile); } catch { return toast("كلمة السر هذه لا تفتح نسخة الموقع"); }
-  D = rem; migrate(); if (!D.groups.length) D.groups.push(newGroup()); G = D.groups[0].id;
+  const local = D; D = rem; mergeData(D, local, (local.updated || "") > (rem.updated || ""));
+  migrate(); if (!D.groups.length) D.groups.push(newGroup()); G = D.groups[0].id;
   localStorage.setItem(LS_SEEN, remoteFile.salt); $("#syncPw").value = ""; $("#syncForm").classList.add("hidden");
   changed(); await saveLocal(); checkSeed(); render();
   toast("تم نقل البيانات ✓ اضغط «نشر التحديثات» حتى تُحفظ بكلمة سرك على الموقع");
@@ -507,7 +542,9 @@ $("#noTokShare").onclick = async () => {
 let saveT;
 async function saveLocal() { localStorage.setItem(LS_DATA, JSON.stringify(await GB.sealAdmin(PW, D))); }
 function changed() { D.updated = new Date().toISOString(); dirty = true; status(); clearTimeout(saveT); saveT = setTimeout(saveLocal, 400); }
-function status() { $("#status").textContent = dirty ? "● تعديلات غير منشورة" : "✓ منشور"; $("#tokBanner").classList.toggle("hidden", !!cfg.token); }
+function status() { $("#status").textContent = dirty ? "● تعديلات غير منشورة" : "✓ منشور"; $("#tokBanner").classList.toggle("hidden", !!cfg.token && !TOKERR);
+  if (TOKERR) $("#tokMsg").innerHTML = "<b>مفتاح النشر المحفوظ لا يعمل</b> (" + TOKERR + "). اعمل مفتاحاً جديداً واحفظه من الإعدادات.";
+}
 function download(name, text, type = "application/json") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
@@ -529,7 +566,10 @@ $("#publishBtn").onclick = async () => {
     } else {
       PENDING = files; $("#noTok").showModal();
     }
-  } catch (e) { alert("فشل النشر: " + e.message); }
+  } catch (e) {
+    if (/GitHub 40[13]/.test(e.message)) { TOKERR = e.message; status(); alert("فشل النشر: مفتاح النشر المحفوظ لا يعمل (" + e.message + "). اعمل مفتاحاً جديداً من الإعدادات، أو اختر «إرسال ملفات النشر»."); }
+    else alert("فشل النشر: " + e.message);
+  }
   b.disabled = false; b.textContent = "نشر التحديثات";
 };
 
@@ -1005,7 +1045,7 @@ $("#settingsBtn").onclick = () => {
 $("#settings").onclose = () => {
   if ($("#settings").returnValue !== "save") return;
   Object.assign(cfg, { owner: $("#sOwner").value.trim(), repo: $("#sRepo").value.trim(), branch: $("#sBranch").value.trim(), dir: $("#sDir").value.trim().replace(/^\/|\/$/g, ""), token: $("#sToken").value.trim() });
-  localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+  localStorage.setItem(LS_CFG, JSON.stringify(cfg)); TOKERR = "";
   const np = $("#sNewPw").value;
   if (np) {
     if (np.length < 6) return toast("كلمة المرور قصيرة، لم تتغير");
