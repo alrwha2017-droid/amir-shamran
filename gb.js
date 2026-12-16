@@ -30,7 +30,7 @@ const GB = (() => {
     return JSON.parse(td.decode(pt));
   }
 
-  const normCode = c => (c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const normCode = c => String(c || "").replace(/[٠-٩۰-۹]/g, d => "0123456789"[(d.charCodeAt(0) & 15)]).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const fmtCode = c => normCode(c).replace(/^(.{4})(.+)$/, "$1-$2");
   function newCode(taken) {
     let c;

@@ -279,7 +279,7 @@ footer a{color:#fff}
       <p class="lead">أدخل رمزك السري الذي أعطاك إياه الأستاذ لترى درجاتك وغياباتك وسلوكك ونشاطاتك، وتحلّ الاختبارات الإلكترونية.</p>
       <form id="lookup" class="lk">
         <label for="code" class="vh">الرمز السري</label>
-        <input id="code" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" required>
+        <input id="code" dir="ltr" lang="en" autocorrect="off" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" required>
         <button class="btn">دخول</button>
       </form>
       <p id="msg" class="msg" role="status"></p>
@@ -394,7 +394,7 @@ getJSON("data/events.json").then(f => {
 
 // ---------- بوابة الطالب ----------
 let FILE = null, ST = null, CODE = null;
-$("code").addEventListener("input", e => { const c = GB.normCode(e.target.value).slice(0, 8); e.target.value = c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; });
+$("code").addEventListener("input", e => { $("msg").textContent = /[\u0621-\u064A]/.test(e.target.value) ? "الرمز بالأحرف الإنكليزية: غيّر لوحة المفاتيح إلى English" : ""; const c = GB.normCode(e.target.value).slice(0, 8); e.target.value = c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; });
 $("lookup").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("msg"), code = GB.normCode($("code").value);
