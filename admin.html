@@ -308,6 +308,11 @@ dialog form{display:grid;gap:12px}
       </ol>
       <a class="btn sm" id="tokLink" target="_blank" rel="noopener" style="justify-self:start">فتح صفحة إنشاء المفتاح في GitHub</a>
     </div>
+    <div class="card" style="background:#fff6df;border-color:#f2d58f;display:grid;gap:8px;padding:14px">
+      <b>ربط الأجهزة بالطلاب</b>
+      <span class="muted" style="font-size:14px">كل جهاز يُفتح عليه رمز طالب يبقى مربوطاً بذلك الطالب فقط. لفكّ الربط (مثلاً جهاز مشترك بين أخوين)، افتح هذه اللوحة على جهاز الطالب واضغط:</span>
+      <button class="btn sm gh" type="button" id="devUnbind">فكّ ربط هذا الجهاز</button>
+    </div>
     <label>مفتاح GitHub<input id="sToken" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_..."></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <label>تغيير كلمة مرور اللوحة (اتركه فارغاً لعدم التغيير)<input id="sNewPw" type="password" autocomplete="new-password"></label>
@@ -1042,6 +1047,7 @@ $("#settingsBtn").onclick = () => {
   $("#sOwner").value = cfg.owner; $("#sRepo").value = cfg.repo; $("#sBranch").value = cfg.branch; $("#sDir").value = cfg.dir; $("#sToken").value = cfg.token; $("#sNewPw").value = "";
   $("#settings").showModal();
 };
+$("#devUnbind").onclick = () => { localStorage.removeItem("gb_dev"); try { sessionStorage.removeItem("gb_code"); } catch {} toast("تم فكّ ربط هذا الجهاز ✓ يقدر يفتح رمز طالب جديد"); };
 $("#settings").onclose = () => {
   if ($("#settings").returnValue !== "save") return;
   Object.assign(cfg, { owner: $("#sOwner").value.trim(), repo: $("#sRepo").value.trim(), branch: $("#sBranch").value.trim(), dir: $("#sDir").value.trim().replace(/^\/|\/$/g, ""), token: $("#sToken").value.trim() });

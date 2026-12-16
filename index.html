@@ -467,6 +467,13 @@ getJSON("data/lectures.json").then(f => { LECS = f.lectures || []; renderLecture
 
 // ---------- بوابة الطالب ----------
 let FILE = null, ST = null, CODE = null;
+const DEV = "gb_dev";
+const devGet = () => { try { return localStorage.getItem(DEV) || ""; } catch { return ""; } };
+const devSet = h => { try { localStorage.setItem(DEV, h); } catch {} };
+async function devHash(st) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dev:" + st.gid + ":" + st.name));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
 $("code").addEventListener("input", e => { $("msg").textContent = /[\u0621-\u064A]/.test(e.target.value) ? "الرمز بالأحرف الإنكليزية: غيّر لوحة المفاتيح إلى English" : ""; const c = GB.normCode(e.target.value).slice(0, 8); e.target.value = c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; });
 $("lookup").addEventListener("submit", async e => {
   e.preventDefault();
@@ -478,6 +485,11 @@ $("lookup").addEventListener("submit", async e => {
     FILE ||= await getJSON("data/students.json");
     const st = await GB.findStudent(FILE, code);
     if (!st) { msg.textContent = "الرمز غير صحيح. تأكد منه أو راجع الأستاذ."; return; }
+    // ربط الجهاز بطالب واحد: أول طالب يُفتح على هذا الجهاز يصبح طالبه الوحيد.
+    // الربط بهوية الطالب لا برمزه، فلو غيّر الأستاذ رمز الطالب نفسه يبقى جهازه يعمل.
+    const who = await devHash(st), bound = devGet();
+    if (bound && bound !== who) { msg.textContent = "هذا الجهاز مربوط بطالب آخر، فلا يمكن فتح رمز ثانٍ عليه. كل طالب يدخل من جهازه فقط. إذا تحتاج تغيير، راجع الأستاذ."; return; }
+    devSet(who);
     msg.textContent = ""; ST = st; CODE = code; show();
     try { sessionStorage.setItem("gb_code", code); } catch {}
   } catch (x) { msg.textContent = x.message === "nofile" ? "لم تُنشر الدرجات بعد." : "تعذّر تحميل البيانات، حاول مرة أخرى."; }
