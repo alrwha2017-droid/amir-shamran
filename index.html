@@ -525,27 +525,19 @@ $("lookup").addEventListener("submit", async e => {
 // سجل الدخول: يرسل معرّفات مبهمة فقط (بلا اسم ولا رمز) إلى جدول الأستاذ، مرة كل 20 دقيقة على الأكثر لكل جهاز
 function ping(st) {
   try {
-    const url = FILE && FILE.log; if (!url || !/^https:\/\/script\.google\.com\//.test(url)) return;
     const k = "gb_ping", last = +localStorage.getItem(k) || 0;
     if (Date.now() - last < 20 * 60e3) return;
     localStorage.setItem(k, String(Date.now()));
-    fetch(url, { method: "POST", mode: "no-cors", keepalive: true,
-      body: JSON.stringify({ g: st.gid, s: st.sid || "", d: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "m" : "d" }) }).catch(() => {});
+    // عدّاد بلا حساب: كل مرات الدخول، دخول اليوم، عدد مرات هذا الطالب، وأول دخول للطالب في شعبته
+    const C = "https://abacus.jasoncameron.dev/hit/amir-shamran-gb/", hit = key => fetch(C + key, { keepalive: true }).catch(() => {});
+    const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
+    hit("all"); hit("d-" + day);
+    if (st.sid) { hit("s-" + st.sid); if (localStorage.getItem("gb_cnt_u") !== st.sid) { localStorage.setItem("gb_cnt_u", st.sid); hit("u-" + st.gid); } }
+    const url = FILE && FILE.log;
+    if (url && /^https:\/\/script\.google\.com\//.test(url))
+      fetch(url, { method: "POST", mode: "no-cors", keepalive: true,
+        body: JSON.stringify({ g: st.gid, s: st.sid || "", d: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "m" : "d" }) }).catch(() => {});
   } catch {}
-}
-// التبليغات: تظهر فوق الدرجات، والجديدة (اللي ما شافها هذا الجهاز) تتعلّم بـ «جديد»
-async function loadNotices(st) {
-  let ns = [];
-  try { ns = await GB.openNotices(await getJSON("data/notices.json"), st.gid, st.gk); } catch {}
-  $("ntBlk").classList.toggle("hidden", !ns.length);
-  if (!ns.length) return;
-  const K = "gb_seen_nt", seen = new Set((() => { try { return JSON.parse(localStorage.getItem(K) || "[]"); } catch { return []; } })());
-  const fresh = ns.filter(n => !seen.has(n.id)).length;
-  $("ntNew").textContent = fresh + " جديد"; $("ntNew").classList.toggle("hidden", !fresh);
-  $("rNotices").innerHTML = ns.map(n => `<div class="nt ${n.urgent ? "urg" : ""} ${seen.has(n.id) ? "" : "new"}">
-    <b>${esc(n.title)}${seen.has(n.id) ? "" : `<span class="tag">جديد</span>`}${n.urgent ? `<span class="tag">مهم</span>` : ""}</b>
-    <small>${esc(n.date || "")}</small>${n.body ? `<p>${esc(n.body)}</p>` : ""}</div>`).join("");
-  try { localStorage.setItem(K, JSON.stringify([...new Set([...seen, ...ns.map(n => n.id)])].slice(-300))); } catch {}
 }
 function show() {
   const st = ST;
