@@ -136,9 +136,9 @@ dialog form{display:grid;gap:12px}
       <button class="btn sm gh" type="button" id="syncSkip">تجاهل</button>
     </form>
     <form class="card hidden" id="seedForm" style="margin-top:16px;background:#e3f4ea;border-color:#b9e0c9;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <span style="flex:1 1 260px"><b>أسماء طلاب جاهزة للإضافة.</b> أدخل <b>رمز التجهيز</b> لإضافتهم.<br><small>اكتب الرمز بالأحرف الإنكليزية (غيّر لوحة المفاتيح إلى English).</small></span>
+      <span style="flex:1 1 260px"><b>أسماء طلاب (ودرجات) جاهزة للإضافة.</b> أدخل <b>رمز التجهيز</b> لإضافتهم.<br><small>اكتب الرمز بالأحرف الإنكليزية (غيّر لوحة المفاتيح إلى English).</small></span>
       <input id="seedCode" dir="ltr" lang="en" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" required style="font:700 18px ui-monospace,monospace;letter-spacing:2px;text-align:center;width:170px">
-      <button class="btn sm">إضافة الطلاب</button>
+      <button class="btn sm">إضافة</button>
     </form>
     <div class="card" id="tokBanner" style="margin-top:16px;background:#fff6df;border-color:#f2d58f;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <span style="flex:1">لنشر الدرجات مباشرة من هذه اللوحة، اضبط <b>مفتاح النشر</b> مرة واحدة فقط.</span>
@@ -800,23 +800,26 @@ function importGroups(data) {
   const clean = n => String(n || "").replace(/\s+/g, " ").trim();
   // احذف الشعبة الافتراضية الفارغة التي أُنشئت تلقائياً
   const blank = D.groups.length === 1 && !D.groups[0].students.length && !D.groups[0].tests.length ? D.groups[0] : null;
-  let newGroups = 0, added = 0, skipped = 0, firstId = null;
+  let newGroups = 0, added = 0, skipped = 0, graded = 0, firstId = null;
   for (const ig of data.groups) {
     const school = clean(ig.school), stage = clean(ig.stage), section = clean(ig.section);
     let g = D.groups.find(x => x !== blank && x.school === school && x.stage === stage && (x.section || "") === section);
     if (!g) { g = newGroup(school, stage, section); D.groups.push(g); newGroups++; }
     firstId ??= g.id;
-    const have = new Set(g.students.map(s => clean(s.name)));
+    // كل طالب إما اسم فقط، أو { name, marks } لإضافة درجاته (تُحدَّث درجات الطالب الموجود مسبقاً بنفس الاسم)
     for (const raw of ig.students || []) {
-      const name = clean(raw); if (!name) continue;
-      if (have.has(name)) { skipped++; continue; }
-      have.add(name); added++;
-      g.students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null });
+      const name = clean(typeof raw === "string" ? raw : raw.name); if (!name) continue;
+      const marks = typeof raw === "object" && raw.marks ? raw.marks : {};
+      let s = g.students.find(x => clean(x.name) === name);
+      if (s) skipped++;
+      else { added++; s = { id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null }; g.students.push(s); }
+      const ks = Object.keys(marks).filter(k => GB.num(marks[k]) !== null);
+      ks.forEach(k => (s.marks ??= {})[k] = GB.num(marks[k])); if (ks.length) graded++;
     }
   }
   if (blank && D.groups.length > 1) D.groups = D.groups.filter(x => x !== blank);
-  G = firstId || G; tab = "names"; changed(); render();
-  return `شعب جديدة: ${newGroups}\nطلاب أُضيفوا: ${added}` + (skipped ? `\nأسماء موجودة مسبقاً تُركت: ${skipped}` : "") + `\n\nلا تنسَ الضغط على «نشر التحديثات».`;
+  G = firstId || G; tab = graded ? "grades" : "names"; changed(); render();
+  return `شعب جديدة: ${newGroups}\nطلاب أُضيفوا: ${added}` + (skipped ? `\nأسماء موجودة مسبقاً: ${skipped}` : "") + (graded ? `\nطلاب سُجّلت درجاتهم: ${graded}` : "") + `\n\nلا تنسَ الضغط على «نشر التحديثات».`;
 }
 $("#importFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -838,7 +841,7 @@ $("#seedForm").onsubmit = async e => {
   try { data = await GB.openAdmin(GB.normCode($("#seedCode").value), SEED); } catch { return toast("رمز التجهيز غير صحيح"); }
   const msg = importGroups(data);
   (D.seeds ??= []).push(SEED.id); changed(); checkSeed();
-  alert("تمت إضافة الطلاب ✓\n" + msg);
+  alert("تمت الإضافة ✓\n" + msg);
 };
 $("#bulkBtn").onclick = () => { $("#bulkTxt").value = ""; $("#bulk").showModal(); };
 $("#bulk").onclose = () => { if ($("#bulk").returnValue === "ok") { $("#bulkTxt").value.split(/\n/).forEach(addStudentName); changed(); render(); } };
