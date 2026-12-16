@@ -164,6 +164,7 @@ dialog form{display:grid;gap:12px}
       <button role="tab" data-t="beh">السلوك</button>
       <button role="tab" data-t="lectures">المحاضرات</button>
       <button role="tab" data-t="events">الفعاليات</button>
+      <button role="tab" data-t="visits">الدخول</button>
     </div>
 
     <section data-p="names">
@@ -242,6 +243,24 @@ dialog form{display:grid;gap:12px}
     <section data-p="beh">
       <p class="muted">قيّم سلوك كل طالب وأضف ملاحظة إن أردت. يراها الطالب وولي أمره برمز الطالب.</p>
       <div class="tbl" id="behTbl"></div>
+    </section>
+
+    <section data-p="visits">
+      <div class="card mb" id="visSetup" style="display:grid;gap:8px">
+        <b>سجل دخول الطلاب</b>
+        <span class="muted" style="font-size:14px">يبيّن منو دخل من الطلاب ووكتيش، ومنو ما دخل لحد هسه. السجل يُحفظ بجدول Google خاص بيك، وما ينرسل له لا اسم ولا رمز، بس معرّف مبهم ووقت الدخول.</span>
+        <details><summary style="cursor:pointer;font-weight:700">طريقة التفعيل (مرة وحدة)</summary>
+          <ol class="muted" style="margin:8px 0 0;padding-inline-start:18px;display:grid;gap:4px">
+            <li>افتح <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> (جدول Google جديد) وسمّيه «سجل الدخول».</li>
+            <li>من القائمة: <b>Extensions ← Apps Script</b> (الإضافات ← برمجة التطبيقات).</li>
+            <li>امسح الموجود والصق الكود: <button class="btn sm gh" type="button" id="copyGs">نسخ الكود</button></li>
+            <li>اضغط <b>Deploy ← New deployment</b>، النوع <b>Web app</b>، و Execute as: <b>Me</b>، و Who has access: <b>Anyone</b>، ثم Deploy ووافق على الأذونات.</li>
+            <li>انسخ رابط <b>Web app URL</b> (يبدي بـ https://script.google.com) والصقه هنا، ثم احفظ واضغط «نشر».</li>
+          </ol></details>
+        <div class="row"><label style="flex:1 1 320px">رابط سجل الدخول<input id="logUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label>
+          <button class="btn sm" type="button" id="logSave">حفظ الرابط</button><button class="btn sm gh" type="button" id="visLoad">تحديث</button></div>
+      </div>
+      <div id="visOut"></div>
     </section>
 
     <section data-p="lectures">
@@ -408,6 +427,7 @@ function mergeData(base, other, otherWins) {
     }
   }
   for (const f of ["quizzes", "events", "lectures"]) for (const it of other[f] || []) if (!(base[f] ??= []).some(x => x.id === it.id)) { base[f].push(cl(it)); n++; }
+  if (!base.logUrl && other.logUrl) { base.logUrl = other.logUrl; n++; }
   base.seeds = [...new Set([...(base.seeds || []), ...(other.seeds || [])])];
   return n;
 } const LS_SEEN = "gb_remote_seen";
@@ -598,12 +618,65 @@ const none = `<div class="empty">لا يوجد طلاب في هذه الشعبة
 // ---------- العرض ----------
 function render() {
   $("#groupSel").innerHTML = D.groups.map(g => `<option value="${g.id}" ${g.id === G ? "selected" : ""}>${esc(g.name)} (${g.students.length})</option>`).join("");
-  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures");
+  $("#groupBar").classList.toggle("hidden", tab === "events" || tab === "lectures" || tab === "visits");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
   status();
-  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents })[tab]();
+  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, lectures: rLectures, events: rEvents, visits: rVisits })[tab]();
 }
+
+// ---------- سجل الدخول ----------
+const GS_CODE = `// سجل دخول طلاب موقع الأستاذ أمير شمران
+function sh_() { const ss = SpreadsheetApp.getActive(); let s = ss.getSheetByName("log");
+  if (!s) { s = ss.insertSheet("log"); s.appendRow(["time", "group", "student", "device"]); } return s; }
+const clean_ = v => String(v || "").replace(/[^\\w-]/g, "").slice(0, 40);
+function doPost(e) {
+  try { const d = JSON.parse(e.postData.contents); if (!clean_(d.g)) throw 0;
+    const l = LockService.getScriptLock(); l.waitLock(5000);
+    sh_().appendRow([new Date(), clean_(d.g), clean_(d.s), d.d === "m" ? "m" : "d"]); l.releaseLock();
+  } catch (x) {}
+  return ContentService.createTextOutput("ok");
+}
+function doGet() {
+  const v = sh_().getDataRange().getValues().slice(1).filter(r => r[1]).map(r => [new Date(r[0]).getTime(), r[1], r[2], r[3]]);
+  return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);
+}`;
+let VIS = null;
+const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 60 ? `قبل ${Math.max(m, 1)} دقيقة` : m < 1440 ? `قبل ${Math.round(m / 60)} ساعة` : `قبل ${Math.round(m / 1440)} يوم`; };
+async function loadVisits() {
+  if (!D.logUrl) return;
+  $("#visOut").innerHTML = `<div class="empty">جارِ التحميل…</div>`;
+  try { const r = await fetch(D.logUrl + (D.logUrl.includes("?") ? "&" : "?") + "t=" + Date.now()); VIS = await r.json(); }
+  catch { VIS = null; $("#visOut").innerHTML = `<div class="empty">تعذّر قراءة السجل. تأكد من الرابط ومن أن «Who has access» على Anyone.</div>`; return; }
+  rVisits();
+}
+function rVisits() {
+  $("#logUrl").value = D.logUrl || "";
+  if (!D.logUrl) { $("#visOut").innerHTML = `<div class="empty">فعّل السجل من الخطوات أعلاه. بعد التفعيل والنشر، يبدي يحسب كل دخول.</div>`; return; }
+  if (!VIS) { loadVisits(); return; }
+  const by = {}; let devs = { m: 0, d: 0 };
+  for (const [t, g, s, d] of VIS) { const k = g + ":" + s, o = by[k] ||= { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, t); devs[d === "m" ? "m" : "d"]++; }
+  const day = Date.now() - 864e5, today = new Set(VIS.filter(r => r[0] > day).map(r => r[1] + ":" + r[2])).size;
+  let tot = 0, inn = 0;
+  const parts = D.groups.map(g => {
+    const rows = g.students.map(s => ({ s, v: by[g.id + ":" + s.id] })); tot += rows.length;
+    const yes = rows.filter(r => r.v).sort((a, b) => b.v.last - a.v.last), no = rows.filter(r => !r.v); inn += yes.length;
+    return `<details class="card mb"><summary style="cursor:pointer;font-weight:700">${esc(g.name)} — دخل ${yes.length} من ${rows.length}</summary>
+      ${yes.length ? `<table><thead><tr><th class="nm">دخل</th><th>آخر دخول</th><th>مرات</th></tr></thead><tbody>` +
+        yes.map(r => `<tr><td class="nm">${esc(r.s.name)}</td><td title="${new Date(r.v.last).toLocaleString("ar-IQ")}">${ago(r.v.last)}</td><td>${r.v.n}</td></tr>`).join("") + `</tbody></table>` : ""}
+      ${no.length ? `<p class="muted" style="margin:10px 0 4px"><b>ما دخل بعد (${no.length}):</b></p><p style="margin:0">${no.map(r => esc(r.s.name)).join("، ")}</p>` : ""}</details>`;
+  }).join("");
+  $("#visOut").innerHTML = `<div class="card mb row" style="gap:18px;font-size:16px">
+      <span>الطلاب اللي دخلوا: <b>${inn}</b> من <b>${tot}</b></span><span>آخر 24 ساعة: <b>${today}</b></span>
+      <span>كل مرات الدخول: <b>${VIS.length}</b></span><span>📱 ${devs.m} · 💻 ${devs.d}</span></div>` + parts;
+}
+$("#copyGs").onclick = async () => { try { await navigator.clipboard.writeText(GS_CODE); toast("تم نسخ الكود ✓"); } catch { prompt("انسخ الكود:", GS_CODE); } };
+$("#visLoad").onclick = () => { VIS = null; rVisits(); };
+$("#logSave").onclick = () => {
+  const u = $("#logUrl").value.trim();
+  if (u && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return toast("الرابط لازم يكون رابط Web app ينتهي بـ /exec");
+  D.logUrl = u || undefined; VIS = null; changed(); rVisits(); toast(u ? "تم الحفظ. اضغط «نشر» حتى يبدي الموقع يسجّل الدخول" : "تم إلغاء السجل");
+};
 
 function rNames() {
   const g = grp();

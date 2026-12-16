@@ -91,7 +91,7 @@ const GB = (() => {
   const groupQuizzes = (data, g) => (data.quizzes || []).filter(q => q.groups.includes(g.id));
   function studentView(data, g, s) {
     return {
-      name: s.name, school: g.school, stage: g.stage, section: g.section, gid: g.id, gk: g.key,
+      name: s.name, sid: s.id, school: g.school, stage: g.stage, section: g.section, gid: g.id, gk: g.key,
       marks: s.marks || {},
       tests: g.tests.map(t => ({ title: t.title, date: t.date, max: t.max, score: s.scores?.[t.id] ?? null })),
       quizzes: groupQuizzes(data, g).map(q => ({ id: q.id, title: q.title, max: q.questions.length, score: s.quiz?.[q.id] ?? null })),
@@ -109,7 +109,7 @@ const GB = (() => {
       const key = await pbkdf(normCode(s.code), "stu:" + salt);
       recs[await lookupId(salt, s.code)] = await enc(key, studentView(data, g, s));
     }
-    return { v: 2, salt, updated: new Date().toISOString(), recs };
+    return { v: 2, salt, updated: new Date().toISOString(), ...(data.logUrl ? { log: data.logUrl } : {}), recs };
   }
   async function findStudent(file, code) {
     const rec = file.recs[await lookupId(file.salt, code)];

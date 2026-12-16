@@ -503,11 +503,22 @@ $("lookup").addEventListener("submit", async e => {
     const who = await devHash(st), bound = devGet();
     if (bound && bound !== who) { msg.textContent = "هذا الجهاز مربوط بطالب آخر، فلا يمكن فتح رمز ثانٍ عليه. كل طالب يدخل من جهازه فقط. إذا تحتاج تغيير، راجع الأستاذ."; return; }
     devSet(who);
-    msg.textContent = ""; ST = st; CODE = code; show();
+    msg.textContent = ""; ST = st; CODE = code; show(); ping(st);
     try { sessionStorage.setItem("gb_code", code); sessionStorage.setItem("gb_name", $("sname").value); } catch {}
   } catch (x) { msg.textContent = x.message === "nofile" ? "لم تُنشر الدرجات بعد." : "تعذّر تحميل البيانات، حاول مرة أخرى."; }
 });
 
+// سجل الدخول: يرسل معرّفات مبهمة فقط (بلا اسم ولا رمز) إلى جدول الأستاذ، مرة كل 20 دقيقة على الأكثر لكل جهاز
+function ping(st) {
+  try {
+    const url = FILE && FILE.log; if (!url || !/^https:\/\/script\.google\.com\//.test(url)) return;
+    const k = "gb_ping", last = +localStorage.getItem(k) || 0;
+    if (Date.now() - last < 20 * 60e3) return;
+    localStorage.setItem(k, String(Date.now()));
+    fetch(url, { method: "POST", mode: "no-cors", keepalive: true,
+      body: JSON.stringify({ g: st.gid, s: st.sid || "", d: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "m" : "d" }) }).catch(() => {});
+  } catch {}
+}
 function show() {
   const st = ST;
   $("rName").textContent = st.name;
