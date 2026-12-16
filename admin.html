@@ -1006,7 +1006,10 @@ function importGroups(data) {
       const marks = typeof raw === "object" && raw.marks ? raw.marks : {};
       let s = g.students.find(x => clean(x.name) === name);
       if (s) skipped++;
-      else { added++; s = { id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null }; g.students.push(s); }
+      else {
+        // رمز محدّد مسبقاً في ملف التجهيز (إن لم يكن مستخدماً)، وإلا رمز جديد
+        const pre = typeof raw === "object" && raw.code ? GB.normCode(raw.code) : "", taken = allCodes();
+        added++; s = { id: uid(), name, code: pre.length === 8 && !taken.has(pre) ? pre : GB.newCode(taken), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null }; g.students.push(s); }
       const ks = Object.keys(marks).filter(k => GB.num(marks[k]) !== null);
       ks.forEach(k => (s.marks ??= {})[k] = GB.num(marks[k])); if (ks.length) graded++;
     }
