@@ -74,6 +74,12 @@ th small{display:block;font-weight:400;color:var(--dim)}
 .ev .card .row{justify-content:space-between;align-items:center}
 .pill{display:inline-block;font-size:12px;background:var(--mint);color:var(--g2);border-radius:99px;padding:1px 10px;font-weight:700}
 .pill.off{background:#f3e3e1;color:var(--red)}
+.pp{display:inline-flex;gap:4px;align-items:center}
+.pp .lnk{font-size:13px}
+.pv{display:grid;gap:12px}
+.pv figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.pv img{display:block;width:100%;height:auto;min-height:60px}
+.pv figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:14px}
 
 dialog{border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}
 dialog.big{max-width:760px}
@@ -151,6 +157,7 @@ dialog form{display:grid;gap:12px}
       <button role="tab" data-t="names">أسماء الطلاب</button>
       <button role="tab" data-t="grades">الدرجات</button>
       <button role="tab" data-t="daily">الاختبار اليومي</button>
+      <button role="tab" data-t="papers">أوراق الامتحانات</button>
       <button role="tab" data-t="quiz">الاختبارات الإلكترونية</button>
       <button role="tab" data-t="abs">الغيابات</button>
       <button role="tab" data-t="act">النشاطات</button>
@@ -165,7 +172,7 @@ dialog form{display:grid;gap:12px}
         <button class="btn gh" type="button" id="bulkBtn">إضافة عدة أسماء</button>
         <button class="btn gh" type="button" id="printBtn">طباعة الرموز</button>
       </form>
-      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه فقط. أعطِ كل طالب رمزه.</p>
+      <p class="muted">لكل طالب رمز سري يدخله في الموقع ليرى درجاته وغياباته وسلوكه وأوراق امتحاناته فقط. أعطِ كل طالب رمزه.</p>
       <div class="tbl" id="namesTbl"></div>
     </section>
 
@@ -185,6 +192,19 @@ dialog form{display:grid;gap:12px}
         <button class="btn">+ إضافة اختبار</button>
       </form>
       <div class="tbl" id="dailyTbl"></div>
+    </section>
+
+    <section data-p="papers">
+      <form class="row card mb" id="addPaper">
+        <label>النوع<select id="pType"><option value="daily">اختبار يومي</option><option value="monthly">امتحان شهري</option></select></label>
+        <label style="flex:1 1 180px">عنوان الامتحان<input id="pTitle" required list="pTitles" placeholder="مثلاً: الخلية / الشهر الأول"></label>
+        <datalist id="pTitles"></datalist>
+        <label>التاريخ<input type="date" id="pDate"></label>
+        <button class="btn">+ إضافة امتحان</button>
+      </form>
+      <p class="muted">صوّر ورقة امتحان كل طالب وارفعها في خانته (يمكن رفع أكثر من صفحة). تُصغَّر الصور وتُشفَّر قبل رفعها، فلا يراها إلا الطالب وولي أمره برمز الطالب. الرفع يحتاج <b>مفتاح النشر</b>، وبعد الانتهاء اضغط <b>نشر التحديثات</b>.</p>
+      <div class="tbl" id="papersTbl"></div>
+      <input type="file" id="paperFile" accept="image/*" multiple hidden>
     </section>
 
     <section data-p="quiz">
@@ -309,10 +329,18 @@ dialog form{display:grid;gap:12px}
   </form>
 </dialog>
 
+<dialog id="paperDlg" class="big">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h3 id="pvHead"></h3>
+    <div class="row"><button class="btn sm" type="button" id="pvAdd">+ إضافة صفحة</button><button class="btn gh sm" type="button" id="pvClose">إغلاق</button></div>
+  </div>
+  <div class="pv" id="pvBody"></div>
+</dialog>
+
 <div id="printArea"></div>
 <div id="toast" role="status"></div>
 
-<script src="gb.js?v=3"></script>
+<script src="gb.js?v=4"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -344,13 +372,33 @@ async function ghGetRaw(p) {
   return r.text();
 }
 const b64utf8 = t => { const b = new TextEncoder().encode(t); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
-async function ghPut(p, text, msg) {
+async function ghPut(p, text, msg, isNew) {
   let sha;
-  const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
-  if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub " + g.status);
+  if (!isNew) {
+    const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
+    if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub " + g.status);
+  }
+  const content = typeof text === "string" ? b64utf8(text) : bytesB64(text);
   const r = await fetch(ghBase(p), { method: "PUT", headers: ghHead(),
-    body: JSON.stringify({ message: msg, content: b64utf8(text), branch: cfg.branch, sha }) });
+    body: JSON.stringify({ message: msg, content, branch: cfg.branch, sha }) });
   if (!r.ok) throw new Error("GitHub " + r.status + ": " + ((await r.json().catch(() => ({}))).message || ""));
+}
+function bytesB64(u) { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function ghGetBin(p) {
+  const r = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch) + "&t=" + Date.now(),
+    { headers: { ...ghHead(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  return r.arrayBuffer();
+}
+async function ghDel(p, msg) {
+  const g = await fetch(ghBase(p) + "?ref=" + encodeURIComponent(cfg.branch), { headers: ghHead(), cache: "no-store" });
+  if (!g.ok) return;
+  await fetch(ghBase(p), { method: "DELETE", headers: ghHead(), body: JSON.stringify({ message: msg, sha: (await g.json()).sha, branch: cfg.branch }) });
+}
+// يحذف صور الأوراق من الموقع (بلا انتظار). الملفات مشفّرة، فلو فشل الحذف لا يُكشف شيء.
+function dropPages(pages) {
+  if (!cfg.token || !pages.length) return;
+  (async () => { for (const x of pages) try { await ghDel("papers/" + x.f, "حذف ورقة امتحان"); } catch (e) { console.warn(e); } })();
 }
 
 // ---------- تحميل ----------
@@ -375,8 +423,8 @@ let remoteFile = null, localFile = JSON.parse(localStorage.getItem(LS_DATA) || "
 function migrate() {
   D.quizzes ??= []; D.events ??= [];
   for (const g of D.groups) {
-    g.key ??= GB.newKey(); g.tests ??= [];
-    for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; }
+    g.key ??= GB.newKey(); g.tests ??= []; g.papers ??= [];
+    for (const s of g.students) { s.marks ??= {}; s.scores ??= {}; s.quiz ??= {}; s.absences ??= []; s.activities ??= []; s.papers ??= {}; }
   }
 }
 
@@ -464,7 +512,7 @@ $("#publishBtn").onclick = async () => {
 // ---------- بيانات ----------
 const groupName = g => `${g.stage}${g.section ? " - " + g.section : ""} · ${g.school}`;
 function newGroup(school = SCHOOLS[0], stage = STAGES[5], section = "أ") {
-  const g = { id: uid(), key: GB.newKey(), school, stage, section, tests: [], students: [] };
+  const g = { id: uid(), key: GB.newKey(), school, stage, section, tests: [], papers: [], students: [] };
   g.name = groupName(g); return g;
 }
 const grp = () => D.groups.find(g => g.id === G);
@@ -472,7 +520,7 @@ const stu = id => grp().students.find(s => s.id === id);
 const allCodes = () => new Set(D.groups.flatMap(g => g.students.map(s => s.code)));
 function addStudentName(name) {
   name = name.trim(); if (!name) return;
-  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
+  grp().students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null });
 }
 const avgOf = (g, s) => GB.dailyAvg(g.tests.map(t => ({ max: t.max, score: s.scores[t.id] })));
 const gQuizzes = () => D.quizzes.filter(q => q.groups.includes(G));
@@ -485,7 +533,7 @@ function render() {
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   document.querySelectorAll("section[data-p]").forEach(s => s.classList.toggle("hidden", s.dataset.p !== tab));
   status();
-  ({ names: rNames, grades: rGrades, daily: rDaily, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, events: rEvents })[tab]();
+  ({ names: rNames, grades: rGrades, daily: rDaily, papers: rPapers, quiz: rQuiz, abs: rAbs, act: rAct, beh: rBeh, events: rEvents })[tab]();
 }
 
 function rNames() {
@@ -526,6 +574,81 @@ function rDaily() {
       `<td data-avg="${s.id}">${GB.r1(avgOf(g, s))}</td></tr>`).join("") +
     `</tbody></table>` + (g.tests.length ? "" : `<div class="empty">أضف أول اختبار يومي من الأعلى.</div>`);
 }
+
+function rPapers() {
+  const g = grp();
+  $("#pDate").value ||= today();
+  $("#pTitles").innerHTML = [...new Set([...g.tests.map(t => t.title), "الشهر الأول", "الشهر الثاني"])].map(t => `<option value="${esc(t)}">`).join("");
+  const sets = g.papers.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  $("#papersTbl").innerHTML = !g.students.length ? none :
+    `<table><thead><tr><th class="nm">اسم الطالب</th>` +
+    sets.map(p => `<th>${esc(p.title)}<small>${GB.PAPER_TYPES[p.type]} · ${p.date || ""}</small><button class="x" data-pdel="${p.id}">حذف</button></th>`).join("") +
+    `</tr></thead><tbody>` +
+    g.students.map(s => `<tr><td class="nm">${esc(s.name)}</td>` + sets.map(p => {
+      const n = s.papers?.[p.id]?.length || 0;
+      return `<td><span class="pp">${n ? `<button class="lnk" data-pview="${s.id}:${p.id}">✓ ${n} ${n === 1 ? "صفحة" : "صفحات"}</button>` : ""}<button class="lnk" data-pup="${s.id}:${p.id}">${n ? "+" : "رفع الورقة"}</button></span></td>`;
+    }).join("") + `</tr>`).join("") + `</tbody></table>` +
+    (sets.length ? "" : `<div class="empty">أضف أول امتحان من الأعلى، ثم ارفع ورقة كل طالب.</div>`);
+}
+
+// تصغير الصورة قبل التشفير والرفع (أطول ضلع 1800 بكسل، JPEG)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const sc = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.75));
+  return new Uint8Array(await b.arrayBuffer());
+}
+let upTarget = null;
+function needToken() {
+  if (cfg.token) return false;
+  toast("رفع الأوراق يحتاج مفتاح النشر"); $("#settingsBtn").click(); return true;
+}
+$("#paperFile").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length || !upTarget) return;
+  const { s, p } = upTarget; let ok = 0;
+  for (const [i, f] of files.entries()) {
+    toast(`جارِ رفع الصفحة ${i + 1} من ${files.length}…`);
+    try {
+      const k = GB.newKey(), name = GB.newKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 24) + ".bin";
+      await ghPut("papers/" + name, await GB.encBytes(k, await shrink(f)), "رفع ورقة امتحان", true);
+      ((s.papers ??= {})[p.id] ??= []).push({ f: name, k }); ok++; changed();
+    } catch (x) { alert(`تعذّر رفع «${f.name}»: ` + (x.message || x)); }
+  }
+  if (ok) toast(`تم رفع ${ok} ${ok === 1 ? "صفحة" : "صفحات"} ✓ اضغط «نشر التحديثات» حتى يراها الطالب`);
+  render(); if ($("#paperDlg").open) openPaper(s, p);
+};
+function pickPaper(s, p) { if (needToken()) return; upTarget = { s, p }; $("#paperFile").click(); }
+
+let pvUrls = [];
+function openPaper(s, p) {
+  pvUrls.forEach(URL.revokeObjectURL); pvUrls = []; upTarget = { s, p };
+  const pages = s.papers?.[p.id] || [];
+  $("#pvHead").textContent = `${s.name} · ${p.title}`;
+  $("#pvBody").innerHTML = !pages.length ? `<div class="empty">لا توجد صفحات.</div>` :
+    pages.map((x, i) => `<figure><img alt="الصفحة ${i + 1}" data-pimg="${i}"><figcaption>الصفحة ${i + 1}<button class="x" data-ppdel="${i}">حذف الصفحة</button></figcaption></figure>`).join("");
+  if (!$("#paperDlg").open) $("#paperDlg").showModal();
+  if (!cfg.token) return;
+  pages.forEach(async (x, i) => {
+    try {
+      const u = URL.createObjectURL(new Blob([await GB.decBytes(x.k, await ghGetBin("papers/" + x.f))], { type: "image/jpeg" }));
+      pvUrls.push(u); const img = $(`[data-pimg="${i}"]`); if (img) img.src = u;
+    } catch (e) { const img = $(`[data-pimg="${i}"]`); if (img) img.alt = "تعذّر تحميل الصفحة"; }
+  });
+}
+$("#pvClose").onclick = () => $("#paperDlg").close();
+$("#paperDlg").onclose = () => { pvUrls.forEach(URL.revokeObjectURL); pvUrls = []; };
+$("#pvAdd").onclick = () => upTarget && pickPaper(upTarget.s, upTarget.p);
+$("#pvBody").onclick = e => {
+  const i = e.target.dataset.ppdel; if (i === undefined || !upTarget) return;
+  const { s, p } = upTarget;
+  if (!confirm("حذف هذه الصفحة؟")) return;
+  dropPages(s.papers[p.id].splice(Number(i), 1));
+  if (!s.papers[p.id].length) delete s.papers[p.id];
+  changed(); render(); openPaper(s, p);
+};
 
 function rQuiz() {
   const g = grp(), qs = gQuizzes();
@@ -603,6 +726,7 @@ $("#delGroup").onclick = () => {
   const g = grp();
   if (D.groups.length === 1) return toast("لا يمكن حذف الشعبة الوحيدة");
   if (confirm(`حذف شعبة «${g.name}» بكل طلابها ودرجاتها؟`)) {
+    dropPages(g.students.flatMap(s => Object.values(s.papers || {}).flat()));
     D.groups = D.groups.filter(x => x !== g);
     D.quizzes.forEach(q => q.groups = q.groups.filter(id => id !== g.id));
     G = D.groups[0].id; changed(); render();
@@ -627,7 +751,7 @@ function importGroups(data) {
       const name = clean(raw); if (!name) continue;
       if (have.has(name)) { skipped++; continue; }
       have.add(name); added++;
-      g.students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], behavior: null });
+      g.students.push({ id: uid(), name, code: GB.newCode(allCodes()), marks: {}, scores: {}, quiz: {}, absences: [], activities: [], papers: {}, behavior: null });
     }
   }
   if (blank && D.groups.length > 1) D.groups = D.groups.filter(x => x !== blank);
@@ -663,6 +787,11 @@ $("#addTest").onsubmit = e => {
   e.preventDefault();
   grp().tests.push({ id: uid(), title: $("#tTitle").value.trim(), date: $("#tDate").value, max: Number($("#tMax").value) || 10 });
   $("#tTitle").value = ""; changed(); render();
+};
+$("#addPaper").onsubmit = e => {
+  e.preventDefault();
+  grp().papers.push({ id: uid(), type: $("#pType").value, title: $("#pTitle").value.trim(), date: $("#pDate").value });
+  $("#pTitle").value = ""; changed(); render();
 };
 $("#absDate").onchange = () => render();
 $("#addAct").onsubmit = e => {
@@ -708,7 +837,10 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const d = e.target.dataset; if (!d || !D) return; const g = grp();
-  if (d.del) { const s = stu(d.del); if (confirm(`حذف الطالب «${s.name}» وكل بياناته؟`)) { g.students = g.students.filter(x => x !== s); changed(); render(); } }
+  if (d.del) { const s = stu(d.del); if (confirm(`حذف الطالب «${s.name}» وكل بياناته؟`)) { dropPages(Object.values(s.papers || {}).flat()); g.students = g.students.filter(x => x !== s); changed(); render(); } }
+  if (d.pup) { const [sid, pid] = d.pup.split(":"); pickPaper(stu(sid), g.papers.find(p => p.id === pid)); }
+  if (d.pview) { const [sid, pid] = d.pview.split(":"); openPaper(stu(sid), g.papers.find(p => p.id === pid)); }
+  if (d.pdel) { const p = g.papers.find(p => p.id === d.pdel); if (confirm(`حذف امتحان «${p.title}» وكل أوراقه المرفوعة؟`)) { g.students.forEach(s => { dropPages(s.papers?.[p.id] || []); delete s.papers?.[p.id]; }); g.papers = g.papers.filter(x => x !== p); changed(); render(); } }
   if (d.regen) { const s = stu(d.regen); if (confirm(`إنشاء رمز جديد للطالب «${s.name}»؟ الرمز القديم سيتوقف بعد النشر.`)) { s.code = GB.newCode(allCodes()); changed(); render(); } }
   if (d.deltest) { const t = g.tests.find(t => t.id === d.deltest); if (confirm(`حذف اختبار «${t.title}» وكل درجاته؟`)) { g.tests = g.tests.filter(x => x !== t); g.students.forEach(s => delete s.scores[t.id]); changed(); render(); } }
   if (d.actdel) { const [sid, aid] = d.actdel.split(":"), s = stu(sid); s.activities = s.activities.filter(a => a.id !== aid); changed(); render(); }
